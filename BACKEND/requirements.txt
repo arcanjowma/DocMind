@@ -8,6 +8,7 @@ python-dotenv
 psycopg[binary]
 asyncpg
 PyPDF2
+pypdf
 requests
 aiosqlite
 pydantic[email]
