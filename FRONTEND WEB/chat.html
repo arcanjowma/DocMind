@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversar com IA — DocMind</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cabecalho {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .voltar {
+            color: white;
+            text-decoration: none;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .seletor-arquivo {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .seletor-arquivo label {
+            font-weight: 600;
+            color: #374151;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .seletor-arquivo select,
+        .seletor-arquivo input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .chat-mensagens {
+            flex: 1;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 400px;
+            max-height: 500px;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .mensagem {
+            margin-bottom: 20px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            line-height: 1.6;
+        }
+
+        .mensagem.usuario {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin-left: 40px;
+        }
+
+        .mensagem.ia {
+            background: #f3f4f6;
+            color: #1f2937;
+            margin-right: 40px;
+            border-left: 4px solid #667eea;
+        }
+
+        .origem {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed #ddd;
+        }
+
+        .entrada {
+            display: flex;
+            gap: 10px;
+        }
+
+        .entrada textarea {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 15px;
+            resize: none;
+            min-height: 60px;
+        }
+
+        .btn-enviar {
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .btn-enviar:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .vazio {
+            text-align: center;
+            color: #9ca3af;
+            padding: 60px 20px;
+        }
+
+        .vazio i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: #d1d5db;
+        }
+
+        .carregando {
+            font-style: italic;
+            color: #6b7280;
+        }
+
+        /* 📱 Ajustes para Celular */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            h2 {
+                font-size: 17px;
+            }
+
+            .pagina {
+                padding: 15px 10px;
+            }
+
+            button {
+                min-height: 44px;
+                font-size: 15px;
+            }
+
+            input, select {
+                font-size: 16px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="cabecalho">
+        <a href="index.html" class="voltar"><i class="fas fa-arrow-left"></i> Voltar</a>
+        <h2><i class="fas fa-robot"></i> Conversar com IA</h2>
+    </div>
+
+    <div class="container">
+        <!-- Seletor de Categoria -->
+        <div class="seletor-arquivo">
+            <label for="categoria-filtro">📂 Filtrar por Categoria:</label>
+            <select id="categoria-filtro">
+                <option value="">Todas as categorias</option>
+                <!-- Carregado via JavaScript -->
+            </select>
+        </div>
+
+        <div class="seletor-arquivo">
+            <label for="busca-documento">🔍 Buscar documento:</label>
+            <input type="text" id="busca-documento" placeholder="Digite uma palavra-chave..." oninput="filtrarDocumentos()">
+        </div>
+
+        <!-- Resultados da Busca Inteligente -->
+        <div id="resultados-busca" style="display:none;margin:15px 0;padding:15px;background:rgba(255,255,255,0.95);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+            <h4 style="color:#667eea;margin-bottom:10px;">🔍 Resultados da busca</h4>
+            <div id="lista-resultados-busca">
+                <!-- Resultados aparecem aqui -->
+            </div>
+        </div>
+
+        <!-- Seletor de Documento -->
+        <div class="seletor-arquivo">
+            <label for="doc-selecionado">📄 Sobre qual documento você quer perguntar?</label>
+            <select id="doc-selecionado">
+                <option value="">📄 Perguntar em geral (sem documento específico)</option>
+                <!-- Carregado via JavaScript -->
+            </select>
+        </div>
+
+        <!-- Área de Mensagens -->
+        <div class="chat-mensagens" id="chat-mensagens">
+            <div class="vazio" id="mensagem-inicial">
+                <i class="fas fa-comments"></i>
+                <h3>Pergunte sobre seus documentos</h3>
+                <p>Selecione um arquivo acima ou faça uma pergunta geral</p>
+            </div>
+        </div>
+
+        <!-- Entrada de Pergunta -->
+        <div class="entrada">
+            <textarea id="pergunta" placeholder="Digite sua pergunta aqui..." rows="2"></textarea>
+            <button type="button" class="btn-enviar" id="btn-enviar">
+                <i class="fas fa-paper-plane"></i> Enviar
+            </button>
+        </div>
+    </div>
+
+    <script>
+let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
+
+
+        const API_URL = "http://127.0.0.1:8000";
+        let historico = [];
+
+        function getToken() {
+            const token = localStorage.getItem("docmind_token");
+            if (!token) {
+                alert("🔐 Faça login primeiro!");
+                window.location.href = "index.html";
+                return null;
+            }
+            return token;
+        }
+
+        async function carregarCategorias(token) {
+            try {
+                const resposta = await fetch(`${API_URL}/categorias`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!resposta.ok) throw new Error(`Erro ao carregar categorias: ${resposta.status}`);
+
+                const categorias = await resposta.json();
+                const select = document.getElementById("categoria-filtro");
+                categorias.forEach(categoria => {
+                    const opcao = document.createElement("option");
+                    opcao.value = categoria.id;
+                    opcao.textContent = categoria.nome;
+                    select.appendChild(opcao);
+                });
+            } catch (erro) {
+                console.error("⚠️ Não foi possível carregar categorias:", erro);
+            }
+        }
+
+                // ✅ Carrega documentos — com filtro opcional de categoria
+                async function carregarDocumentos(categoriaId = "") {
+    const token = getToken();
+    if (!token) return;
+
+    try {
+        let url = `${API_URL}/documentos`;
+        if (categoriaId) {
+            url += `?categoria_id=${categoriaId}`;
+        }
+
+        const resposta = await fetch(url, {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (resposta.ok) {
+            const dados = await resposta.json();
+            todosOsDocumentos = dados.documentos || dados;
+            
+            // ✅ ESSA LINHA ABAIXO É A MAIS IMPORTANTE — NÃO PODE FALTAR!
+            mostrarDocumentos(todosOsDocumentos); 
+
+            if (categoriaId && todosOsDocumentos.length === 1) {
+                document.getElementById("doc-selecionado").value = String(todosOsDocumentos[0].id);
+            }
+            
+            console.log(`✅ ${todosOsDocumentos.length} documentos carregados`);
+        }
+    } catch (erro) {
+        console.log("⚠️ Não foi possível carregar documentos:", erro);
+    }
+}
+
+
+
+        // ✅ Mostra a lista no select
+        function mostrarDocumentos(lista) {
+    const select = document.getElementById("doc-selecionado");
+    if (!select) return;
+
+    select.innerHTML = '<option value="">📄 Perguntar em geral (sem documento específico)</option>';
+    
+    lista.forEach(doc => {
+        const opcao = document.createElement("option");
+        opcao.value = doc.id;
+        opcao.textContent = doc.nome_arquivo || doc.titulo;
+        select.appendChild(opcao);
+    });
+}
+
+
+        // ✅ Filtra conforme digita
+                function filtrarDocumentos() {
+            const buscaEl = document.getElementById("busca-documento");
+            const selectEl = document.getElementById("doc-selecionado");
+            
+            if (!buscaEl || !selectEl) return;
+            
+            const busca = buscaEl.value.toLowerCase().trim();
+            
+            if (!busca) {
+                // Sem busca — mostra todos
+                mostrarDocumentos(todosOsDocumentos);
+                return;
+            }
+
+            // Filtra pelo nome do arquivo
+            const filtrados = todosOsDocumentos.filter(doc => {
+                const nome = (doc.nome_arquivo || doc.titulo || "").toLowerCase();
+                return nome.includes(busca);
+            });
+
+            mostrarDocumentos(filtrados);
+            
+            // ✅ Se encontrar EXATAMENTE 1 documento, já seleciona automaticamente!
+            if (filtrados.length === 1) {
+                selectEl.selectedIndex = 1; // Seleciona o único encontrado
+                console.log(`✅ Encontrado e selecionado: ${filtrados[0].nome_arquivo || filtrados[0].titulo}`);
+            } else if (filtrados.length === 0) {
+                console.log("⚠️ Nenhum documento encontrado para:", busca);
+            } else {
+                console.log(`🔍 ${filtrados.length} encontrados — escolha um na lista`);
+            }
+        }
+
+        // ✅ Enviar pergunta para a IA
+        async function enviarPergunta() {
+            const perguntaEl = document.getElementById("pergunta");
+            const docEl = document.getElementById("doc-selecionado");
+            const mensagensEl = document.getElementById("chat-mensagens");
+            const btnEnviar = document.getElementById("btn-enviar");
+
+            if (!perguntaEl || !docEl || !mensagensEl || !btnEnviar) {
+                console.error("❌ Um ou mais elementos não encontrados!");
+                console.log({ perguntaEl, docEl, mensagensEl, btnEnviar });
+                alert("⚠️ Elementos da página não encontrados. Verifique os IDs no HTML.");
+                return;
+            }
+
+            const pergunta = perguntaEl.value.trim();
+            const docId = docEl.value;
+            const token = getToken();
+            if (!token) return;
+
+            if (docId) {
+                fetch(`${API_URL}/documentos/${docId}/acessar`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    }
+                }).catch(erro => console.log("Não foi possível registrar acesso:", erro));
+            }
+
+            if (!pergunta) {
+                alert("Digite uma pergunta!");
+                return;
+            }
+
+            // Limpa mensagem inicial
+            document.getElementById("mensagem-inicial")?.remove();
+
+            // Adiciona pergunta do usuário
+            mensagensEl.innerHTML += `
+                <div class="mensagem usuario">
+                    <strong>Você:</strong>
+                    <p>${pergunta.replace(/</g, "&lt;")}</p>
+                </div>
+            `;
+
+            perguntaEl.value = "";
+            btnEnviar.disabled = true;
+
+            // Indicador de digitação
+            const idTemp = "msg-" + Date.now();
+            mensagensEl.innerHTML += `
+                <div class="mensagem ia" id="${idTemp}">
+                    <strong>🤖 IA:</strong>
+                    <p class="carregando">Pensando...</p>
+                </div>
+            `;
+            mensagensEl.scrollTop = mensagensEl.scrollHeight;
+
+            try {
+                const resposta = await fetch(`${API_URL}/chat/perguntar`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        pergunta: pergunta,
+                        documento_id: docId ? parseInt(docId) : null
+                    })
+                });
+
+                const elementoTemp = document.getElementById(idTemp);
+                
+                if (resposta.ok) {
+                    const dados = await resposta.json();
+                    elementoTemp.innerHTML = `
+                        <strong>🤖 IA:</strong>
+                        <p>${dados.resposta.replace(/\n/g, "<br>")}</p>
+                        ${dados.origem ? `<div class="origem">📄 Fonte: ${dados.origem}</div>` : ''}
+                    `;
+                } else {
+                    throw new Error("Erro na resposta");
+                }
+
+            } catch (erro) {
+                const elementoTemp = document.getElementById(idTemp);
+                elementoTemp.innerHTML = `
+                    <strong>🤖 IA:</strong>
+                    <p>⚠️ Desculpe, ocorreu um erro ao processar sua pergunta.</p>
+                    <p style="font-size:12px;color:#666;">Detalhe: ${erro.message}</p>
+                `;
+            } finally {
+                btnEnviar.disabled = false;
+                mensagensEl.scrollTop = mensagensEl.scrollHeight;
+            }
+        }
+
+        document.getElementById("btn-enviar").addEventListener("click", event => {
+            event.preventDefault();
+            enviarPergunta();
+        });
+
+        // ✅ Permitir enviar com Enter
+        document.getElementById("pergunta").addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                enviarPergunta();
+            }
+        });
+
+                // ✅ Carrega lista de categorias no filtro
+                async function carregarCategorias() {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                const resposta = await fetch(`${API_URL}/categorias`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+
+                const select = document.getElementById("categoria-filtro");
+                if (!select) return;
+
+                // ✅ LIMPA tudo primeiro, mantém só a opção padrão
+                select.innerHTML = '<option value="">Todas as categorias</option>';
+
+                if (resposta.ok) {
+                    const categorias = await resposta.json();
+                    categorias.forEach(cat => {
+                        const opcao = document.createElement("option");
+                        opcao.value = cat.id;
+                        opcao.textContent = cat.nome;
+                        select.appendChild(opcao);
+                    });
+                    console.log(`✅ ${categorias.length} categorias carregadas`);
+                }
+            } catch (erro) {
+                console.log("⚠️ Erro ao carregar categorias:", erro);
+            }
+        }
+
+
+        document.addEventListener("DOMContentLoaded", async function() {
+            const token = getToken();
+            if (!token) return;
+
+            await carregarCategorias(token);
+            await carregarDocumentos();
+
+            const selectCategoria = document.getElementById("categoria-filtro");
+if (selectCategoria) {
+    selectCategoria.addEventListener("change", async function() {
+        const categoriaId = this.value;
+        console.log("🔍 Buscando documentos da categoria ID:", categoriaId);
+        await carregarDocumentos(categoriaId); // ✅ Tem o await aqui!
+    });
+}
+
+        });
+
+ // ✅ Busca inteligente dentro dos documentos
+const campoBusca = document.getElementById("busca-documento");
+const resultadosDiv = document.getElementById("resultados-busca");
+const listaResultados = document.getElementById("lista-resultados-busca");
+let timerBusca;
+
+if (campoBusca) {
+    campoBusca.addEventListener("input", function() {
+        clearTimeout(timerBusca);
+        const termo = this.value.trim();
+        
+        if (termo.length < 2) {
+            resultadosDiv.style.display = "none";
+            return;
+        }
+        
+        timerBusca = setTimeout(() => executarBusca(termo), 400);
+    });
+}
+
+async function executarBusca(termo) {
+    const token = localStorage.getItem("token");
+    if (!token) return;
+    
+    try {
+        const resposta = await fetch(`${API_URL}/documentos/busca/texto?termo=${encodeURIComponent(termo)}`, {
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+        
+        if (resposta.ok) {
+            const dados = await resposta.json();
+            exibirResultadosBusca(dados);
+        }
+    } catch (erro) {
+        console.log("⚠️ Erro na busca:", erro);
+    }
+}
+
+function exibirResultadosBusca(dados) {
+    if (dados.total_encontrados === 0) {
+        resultadosDiv.style.display = "block";
+        listaResultados.innerHTML = `<p style="color:#888;text-align:center;">Nenhum documento contém "${dados.termo_buscado}"</p>`;
+        return;
+    }
+    
+    resultadosDiv.style.display = "block";
+    listaResultados.innerHTML = `
+        <p style="color:#666;font-size:13px;margin-bottom:12px;">
+            ✅ ${dados.total_encontrados} documento(s) encontrado(s)
+        </p>
+        ${dados.resultados.map(res => `
+            <div style="padding:10px;margin-bottom:8px;background:#f8f9fa;border-radius:8px;border-left:3px solid #667eea;cursor:pointer;"
+                 onclick="selecionarDocumentoBusca(${res.id})">
+                <div style="font-weight:600;color:#333;">📄 ${res.nome_arquivo}</div>
+                <div style="font-size:13px;color:#555;margin-top:4px;">${res.trecho || "✓ Palavra encontrada no documento"}</div>
+                <div style="font-size:11px;color:#888;margin-top:4px;">${res.ocorrencias} ocorrência(s) — clique para conversar</div>
+            </div>
+        `).join("")}
+    `;
+}
+
+function selecionarDocumentoBusca(docId) {
+    const select = document.getElementById("doc-selecionado");
+    if (select) {
+        select.value = docId;
+        window.scrollTo({ top: document.querySelector("textarea").offsetTop - 20, behavior: "smooth" });
+        document.querySelector("textarea").focus();
+    }
+}
+       
+
+    </script>
+</body>
+</html>
