@@ -1,4 +1,4 @@
- fastapi
+fastapi
 uvicorn
 sqlalchemy[asyncio]
 python-multipart
@@ -9,7 +9,4 @@ psycopg2-binary
 asyncpg
 PyPDF2
 requests
-psycopg2-binary
-python-dotenv
-sqlalchemy
-
+aiosqlite
