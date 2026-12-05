@@ -1,6 +1,6 @@
  
 // ================= CONFIGURAÇÃO =================
-const BASE_URL = "http://127.0.0.1:8000";
+const BASE_URL = "https://docmind-nio4.onrender.com";
 let TOKEN = localStorage.getItem("docmind_token") || null;
 // =================================================
 
@@ -30,7 +30,7 @@ async function fazerCadastro() {
             method: "POST",
             headers: {
 // ================= CONFIGURAÇÃO =================
-const BASE_URL = "http://127.0.0.1:8000";
+const BASE_URL = "https://docmind-nio4.onrender.com";
 let TOKEN = localStorage.getItem("docmind_token") || null;
 // =================================================
 
