@@ -6,14 +6,13 @@ from typing import AsyncGenerator
 
 load_dotenv()
 
-# ✅ Usa o nome correto da variável de ambiente que está no Render
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./docmind.db")
+# ✅ Apenas esta linha — sem valor padrão antigo, sem verificação de SEU_HOST
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-engine = create_async_engine(DATABASE_URL, echo=True)
+engine = create_async_engine(DATABASE_URL, echo=False)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 Base = declarative_base()
 
-# ✅ Nome em inglês para combinar com main.py
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
