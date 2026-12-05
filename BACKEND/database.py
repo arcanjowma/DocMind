@@ -6,8 +6,8 @@ from typing import AsyncGenerator
 
 load_dotenv()
 
-# ✅ Apenas esta linha — sem valor padrão antigo, sem verificação de SEU_HOST
-DATABASE_URL = os.getenv("DATABASE_URL")
+# ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
+DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
 
 engine = create_async_engine(DATABASE_URL, echo=False)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
