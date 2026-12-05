@@ -10,3 +10,4 @@ asyncpg
 PyPDF2
 requests
 aiosqlite
+pydantic[email]
