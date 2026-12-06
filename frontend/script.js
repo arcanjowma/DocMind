@@ -1,6 +1,5 @@
- 
 // ================= CONFIGURAÇÃO =================
-const BASE_URL = "https://docmind-nio4.onrender.com";
+const API_URL = "https://docmind-m1o4.onrender.com";
 let TOKEN = localStorage.getItem("docmind_token") || null;
 // =================================================
 
@@ -26,37 +25,7 @@ async function fazerCadastro() {
     }
 
     try {
-        const resposta = await fetch(`${BASE_URL}/auth/registro`, {
-            method: "POST",
-            headers: {
-// ================= CONFIGURAÇÃO =================
-const BASE_URL = "https://docmind-nio4.onrender.com";
-let TOKEN = localStorage.getItem("docmind_token") || null;
-// =================================================
-
-// Alternar entre telas
-function mostrarCadastro() {
-    document.getElementById("form-login").style.display = "none";
-    document.getElementById("form-cadastro").style.display = "block";
-}
-
-function mostrarLogin() {
-    document.getElementById("form-cadastro").style.display = "none";
-    document.getElementById("form-login").style.display = "block";
-}
-
-async function fazerCadastro() {
-    const nome = document.getElementById("nome-cadastro").value;
-    const email = document.getElementById("email-cadastro").value;
-    const senha = document.getElementById("senha-cadastro").value;
-
-    if (!nome || !email || !senha) {
-        alert("Preencha todos os campos!");
-        return;
-    }
-
-    try {
-        const resposta = await fetch(`${BASE_URL}/auth/registro`, {
+        const resposta = await fetch(`${API_URL}/auth/registro`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ nome, email, senha })
@@ -88,7 +57,7 @@ async function fazerLogin() {
         formData.append("username", email);
         formData.append("password", senha);
 
-        const resposta = await fetch(`${BASE_URL}/auth/login`, {
+        const resposta = await fetch(`${API_URL}/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/x-www-form-urlencoded" },
             body: formData
@@ -148,7 +117,7 @@ function mostrarPagina(nome) {
 
 async function carregarDocumentos() {
     try {
-        const resposta = await fetch(`${BASE_URL}/documentos/`, {
+        const resposta = await fetch(`${API_URL}/documentos/`, {
             headers: { "Authorization": `Bearer ${TOKEN}` }
         });
 
@@ -199,7 +168,7 @@ async function enviarPDF() {
     formData.append("arquivo", arquivo);
 
     try {
-        const resposta = await fetch(`${BASE_URL}/documentos/upload`, {
+        const resposta = await fetch(`${API_URL}/documentos/upload`, {
             method: "POST",
             headers: { "Authorization": `Bearer ${TOKEN}` },
             body: formData
@@ -233,7 +202,7 @@ async function perguntarIA() {
     adicionarMensagem("Pensando... 🤔", "ia", idTemp);
 
     try {
-        const resposta = await fetch(`${BASE_URL}/chat/perguntar`, {
+        const resposta = await fetch(`${API_URL}/chat/perguntar`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
