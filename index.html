@@ -305,6 +305,7 @@
 
     <script>
         const API_URL = "https://docmind-m1o4.onrender.com";
+        alert("VERSAO NOVA CARREGADA");
         let token = localStorage.getItem("docmind_token");
 
         // Verifica se já está logado ao abrir a página
@@ -323,8 +324,7 @@
 
         // ✅ Fazer Login
         async function fazerLogin() {
-
-    alert(API_URL);
+    alert("TESTE VERCEL");
 
     const email = document.getElementById("email-login").value;
     const senha = document.getElementById("senha-login").value;
@@ -371,6 +371,7 @@
         API_URL
     );
 }
+        }
 
         // ✅ Fazer Cadastro
         async function fazerCadastro() {
