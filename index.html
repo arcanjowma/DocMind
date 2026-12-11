@@ -323,8 +323,11 @@
 
         // ✅ Fazer Login
         async function fazerLogin() {
-            const email = document.getElementById("email-login").value;
-            const senha = document.getElementById("senha-login").value;
+
+    alert(API_URL);
+
+    const email = document.getElementById("email-login").value;
+    const senha = document.getElementById("senha-login").value;
             const msg = document.getElementById("msg-login");
 
             if (!email || !senha) {
@@ -356,10 +359,18 @@
                     msg.textContent = dados.detail || "E-mail ou senha incorretos";
                 }
             } catch (erro) {
-                msg.className = "mensagem erro";
-                msg.textContent = "❌ Erro de conexão com o servidor";
-            }
-        }
+    console.error("ERRO LOGIN:", erro);
+
+    msg.className = "mensagem erro";
+    msg.textContent = erro.message;
+
+    alert(
+        "Erro: " +
+        erro.message +
+        "\nAPI: " +
+        API_URL
+    );
+}
 
         // ✅ Fazer Cadastro
         async function fazerCadastro() {
