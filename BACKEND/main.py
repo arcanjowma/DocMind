@@ -6,13 +6,6 @@ from routers import usuarios, documentos, categorias, chat
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from pathlib import Path
-
-
-
-  
 
 
 @asynccontextmanager
@@ -28,7 +21,7 @@ app = FastAPI(
     description="Sistema de consulta a documentos com IA",
     version="1.0.0",
     lifespan=lifespan,
-    redirect_slashes=True  # ✅ Adicione esta linha
+    redirect_slashes=True
 )
 
 
@@ -44,47 +37,32 @@ app.add_middleware(
 # ✅ Registra todas as rotas
 app.include_router(usuarios.router)
 app.include_router(documentos.router)
-app.include_router(chat.router)  
-app.include_router(chat.router) 
-app.include_router(categorias.router) 
+app.include_router(categorias.router)
+app.include_router(chat.router)
 
 
-@app.get("/")
-async def root():
-    return {
-        "mensagem": "DocMind está funcionando! 🚀",
-        "documentacao": "http://localhost:8000/docs",
-        "versao": "1.0.0"
-    }
-
-@app.get("/health")
-async def health_check():
-    return {"status": "ok"}
- 
-# Servir arquivos estáticos (frontend)
-static_path = Path(__file__).parent / "static"
-if static_path.exists():
-    app.mount("/static", StaticFiles(directory=str(static_path)), name="static")
-
-# Rota principal — servir index.html
-@app.get("/")
-async def read_root():
-    index_path = static_path / "index.html"
-    if index_path.exists():
-        return FileResponse(str(index_path))
-    return {"mensagem": "DocMind está funcionando! 🚀"}
-
-
-# Servir arquivos do site
+# 📂 Configurar pasta de arquivos estáticos
 STATIC_FOLDER = Path(__file__).parent / "static"
 
 if STATIC_FOLDER.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
+    print(f"✅ Pasta static encontrada em: {STATIC_FOLDER}")
+else:
+    print(f"⚠️ Pasta static NÃO encontrada em: {STATIC_FOLDER}")
 
-# Página inicial
+
+# ✅ Página inicial — SERVIR O INDEX.HTML
 @app.get("/")
 async def pagina_inicial():
     index_path = STATIC_FOLDER / "index.html"
     if index_path.exists():
         return FileResponse(str(index_path))
-    return {"mensagem": "Pasta static/index.html não encontrada"}
+    return {
+        "mensagem": "DocMind está funcionando! 🚀",
+        "observacao": "Coloque index.html na pasta /static/ para ver a página inicial"
+    }
+
+
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
