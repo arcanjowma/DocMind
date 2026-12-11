@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocMind — Biblioteca Inteligente</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .logo .icone {
+            font-size: 52px;
+            margin-bottom: 12px;
+        }
+
+        .logo h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .logo p {
+            font-size: 16px;
+            opacity: 0.85;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 36px 32px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            animation: aparece 0.5s ease;
+        }
+
+        @keyframes aparece {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .abas {
+            display: flex;
+            margin-bottom: 28px;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .aba {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #6b7280;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s ease;
+        }
+
+        .aba.ativa {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .grupo-input {
+            margin-bottom: 20px;
+        }
+
+        .grupo-input label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .grupo-input input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .grupo-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-primario {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primario:hover {
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .mensagem {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 14px;
+            min-height: 20px;
+        }
+
+        .mensagem.sucesso { color: #059669; }
+        .mensagem.erro { color: #dc2626; }
+
+        .tela-inicial {
+            text-align: center;
+            color: white;
+            animation: aparece 0.5s ease;
+        }
+
+        .tela-inicial h2 {
+            font-size: 28px;
+            margin-bottom: 12px;
+        }
+
+        .tela-inicial p {
+            font-size: 16px;
+            opacity: 0.85;
+            margin-bottom: 40px;
+        }
+
+        .grid-botoes {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .btn-acao {
+            background: white;
+            color: #4f46e5;
+            padding: 20px;
+            font-size: 17px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-acao:hover {
+            background: #f9fafb;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-sair {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .oculto {
+            display: none !important;
+        }
+
+        /* 📱 Ajustes para Celular */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            h2 {
+                font-size: 17px;
+            }
+
+            .pagina {
+                padding: 15px 10px;
+            }
+
+            button {
+                min-height: 44px;
+                font-size: 15px;
+            }
+
+            input, select {
+                font-size: 16px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Tela de Login / Início de Sessão -->
+        <div id="tela-login">
+            <div class="logo">
+                <div class="icone">📚</div>
+                <h1>DocMind</h1>
+                <p>Sua biblioteca inteligente com IA</p>
+            </div>
+
+            <div class="card">
+                <div class="abas">
+                    <div class="aba ativa" onclick="mudarAba('login')" id="aba-login">Entrar</div>
+                    <div class="aba" onclick="mudarAba('cadastro')" id="aba-cadastro">Criar conta</div>
+                </div>
+
+                <!-- Formulário de Login -->
+                <div id="form-login">
+                    <div class="grupo-input">
+                        <label for="email-login">E-mail</label>
+                        <input type="email" id="email-login" placeholder="seu@email.com">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="senha-login">Senha</label>
+                        <input type="password" id="senha-login" placeholder="Sua senha">
+                    </div>
+                    <button class="btn btn-primario" onclick="fazerLogin()">Entrar</button>
+                    <div class="mensagem" id="msg-login"></div>
+                </div>
+
+                <!-- Formulário de Cadastro -->
+                <div id="form-cadastro" class="oculto">
+                    <div class="grupo-input">
+                        <label for="nome-cadastro">Seu nome</label>
+                        <input type="text" id="nome-cadastro" placeholder="Seu nome completo">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="email-cadastro">E-mail</label>
+                        <input type="email" id="email-cadastro" placeholder="seu@email.com">
+                    </div>
+                    <div class="grupo-input">
+                        <label for="senha-cadastro">Senha</label>
+                        <input type="password" id="senha-cadastro" placeholder="Mínimo de 6 caracteres">
+                    </div>
+                    <button class="btn btn-primario" onclick="fazerCadastro()">Criar conta</button>
+                    <div class="mensagem" id="msg-cadastro"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela Inicial (após login) -->
+        <div id="tela-inicial" class="tela-inicial oculto">
+            <h2>👋 Bem-vindo(a)!</h2>
+            <p>O que você deseja fazer hoje?</p>
+            
+            <div class="grid-botoes">
+                <button class="btn btn-acao" onclick="window.location.href='enviar.html'">
+                    📤 Enviar Arquivo
+                </button>
+                <button class="btn btn-acao" onclick="window.location.href='documentos.html'">
+                    📁 Meus Documentos
+                </button>
+                <button class="btn btn-acao" onclick="window.location.href='categorias.html'">
+                    📂 Gerenciar Categorias
+                </button>
+                <button class="btn btn-acao" onclick="window.location.href='chat.html'">
+                    🤖 Conversar com IA
+                </button>
+                <button class="btn btn-acao" onclick="window.location.href='dashboard.html'">
+                    📊 Painel de Controle
+    </button>
+</div>
+
+            <button class="btn btn-sair" onclick="sair()">Sair da conta</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://docmind-nio4.onrender.com";
+        let token = localStorage.getItem("docmind_token");
+
+        // Verifica se já está logado ao abrir a página
+        if (token) {
+            mostrarTelaInicial();
+        }
+
+        // ✅ Alternar entre Login e Cadastro
+        function mudarAba(tipo) {
+            document.getElementById('aba-login').classList.toggle('ativa', tipo === 'login');
+            document.getElementById('aba-cadastro').classList.toggle('ativa', tipo === 'cadastro');
+            document.getElementById('form-login').classList.toggle('oculto', tipo !== 'login');
+            document.getElementById('form-cadastro').classList.toggle('oculto', tipo !== 'cadastro');
+            limparMensagens();
+        }
+
+        // ✅ Fazer Login
+        async function fazerLogin() {
+            const email = document.getElementById("email-login").value;
+            const senha = document.getElementById("senha-login").value;
+            const msg = document.getElementById("msg-login");
+
+            if (!email || !senha) {
+                msg.className = "mensagem erro";
+                msg.textContent = "Preencha e-mail e senha";
+                return;
+            }
+
+            try {
+                const resposta = await fetch(`${API_URL}/auth/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: email,
+                        password: senha
+                    })
+                });
+
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    localStorage.setItem("docmind_token", dados.access_token);
+                    token = dados.access_token;
+                    msg.className = "mensagem sucesso";
+                    msg.textContent = "✅ Entrando...";
+                    setTimeout(mostrarTelaInicial, 600);
+                } else {
+                    msg.className = "mensagem erro";
+                    msg.textContent = dados.detail || "E-mail ou senha incorretos";
+                }
+            } catch (erro) {
+                msg.className = "mensagem erro";
+                msg.textContent = "❌ Erro de conexão com o servidor";
+            }
+        }
+
+        // ✅ Fazer Cadastro
+        async function fazerCadastro() {
+            const nome = document.getElementById("nome-cadastro").value;
+            const email = document.getElementById("email-cadastro").value;
+            const senha = document.getElementById("senha-cadastro").value;
+            const msg = document.getElementById("msg-cadastro");
+
+            if (!nome || !email || !senha) {
+                msg.className = "mensagem erro";
+                msg.textContent = "Preencha todos os campos";
+                return;
+            }
+
+            if (senha.length < 6) {
+                msg.className = "mensagem erro";
+                msg.textContent = "Senha deve ter pelo menos 6 caracteres";
+                return;
+            }
+
+            try {
+                const resposta = await fetch(`${API_URL}/auth/registro`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        nome: nome,
+                        email: email,
+                        senha: senha
+                    })
+                });
+
+                const dados = await resposta.json();
+
+                if (resposta.ok) {
+                    msg.className = "mensagem sucesso";
+                    msg.textContent = "✅ Conta criada! Faça login...";
+                    setTimeout(() => mudarAba('login'), 1200);
+                } else {
+                    msg.className = "mensagem erro";
+                    msg.textContent = dados.detail || "Não foi possível criar a conta";
+                }
+            } catch (erro) {
+                msg.className = "mensagem erro";
+                msg.textContent = "❌ Erro de conexão com o servidor";
+            }
+        }
+
+        // ✅ Mostrar tela inicial
+        function mostrarTelaInicial() {
+            document.getElementById("tela-login").classList.add("oculto");
+            document.getElementById("tela-inicial").classList.remove("oculto");
+        }
+
+        // ✅ Sair da conta
+        function sair() {
+            localStorage.removeItem("docmind_token");
+            token = null;
+            document.getElementById("tela-inicial").classList.add("oculto");
+            document.getElementById("tela-login").classList.remove("oculto");
+            document.getElementById("email-login").value = "";
+            document.getElementById("senha-login").value = "";
+            limparMensagens();
+        }
+
+        // ✅ Limpar mensagens
+        function limparMensagens() {
+            document.getElementById("msg-login").textContent = "";
+            document.getElementById("msg-cadastro").textContent = "";
+        }
+    </script>
+</body>
+</html>

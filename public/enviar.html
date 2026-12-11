@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enviar Arquivo — DocMind</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 560px;
+            margin: 0 auto;
+        }
+
+        .btn-voltar {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-voltar:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .cabecalho {
+            text-align: center;
+            margin-bottom: 32px;
+            color: white;
+        }
+
+        .cabecalho h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .cabecalho p {
+            font-size: 15px;
+            opacity: 0.85;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 36px 32px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            animation: aparece 0.5s ease;
+        }
+
+        @keyframes aparece {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .area-upload {
+            border: 3px dashed #d1d5db;
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 24px;
+        }
+
+        .area-upload:hover,
+        .area-upload.destacado {
+            border-color: #667eea;
+            background: #f5f3ff;
+        }
+
+        .area-upload .icone {
+            font-size: 56px;
+            margin-bottom: 16px;
+        }
+
+        .area-upload h3 {
+            font-size: 18px;
+            color: #1f2937;
+            margin-bottom: 8px;
+        }
+
+        .area-upload p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        #input-arquivo {
+            display: none;
+        }
+
+        .arquivo-selecionado {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .arquivo-selecionado.visivel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .arquivo-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .arquivo-info .icone-pdf {
+            font-size: 32px;
+        }
+
+        .arquivo-nome {
+            font-weight: 600;
+            color: #1e40af;
+            font-size: 15px;
+        }
+
+        .arquivo-tamanho {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .btn-remover {
+            background: #fee2e2;
+            border: none;
+            color: #dc2626;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .btn-remover:hover {
+            background: #fecaca;
+        }
+
+        .grupo-campo {
+            margin-bottom: 20px;
+        }
+
+        .grupo-campo label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .grupo-campo input,
+        .grupo-campo select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .grupo-campo input:focus,
+        .grupo-campo select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-enviar {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+
+        .btn-enviar:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-enviar:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .barra-progresso {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .barra-progresso.visivel {
+            display: block;
+        }
+
+        .progresso {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .mensagem {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .mensagem.visivel {
+            display: block;
+        }
+
+        .mensagem.sucesso {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .mensagem.erro {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="btn-voltar" onclick="window.location.href='index.html'">← Voltar ao Início</button>
+
+        <div class="cabecalho">
+            <h1>📤 Enviar Arquivo</h1>
+            <p>Faça upload de seus documentos em PDF para consulta com IA</p>
+        </div>
+
+        <div class="card">
+            <!-- Área de Drag & Drop -->
+            <div class="area-upload" id="area-upload" onclick="document.getElementById('input-arquivo').click()">
+                <div class="icone">📄</div>
+                <h3>Clique para selecionar ou arraste o arquivo</h3>
+                <p>Somente arquivos PDF — máximo 50MB</p>
+            </div>
+            <input type="file" id="input-arquivo" accept=".pdf">
+
+            <!-- Arquivo Selecionado -->
+            <div class="arquivo-selecionado" id="arquivo-selecionado">
+                <div class="arquivo-info">
+                    <span class="icone-pdf">📕</span>
+                    <div>
+                        <div class="arquivo-nome" id="nome-arquivo">documento.pdf</div>
+                        <div class="arquivo-tamanho" id="tamanho-arquivo">2.4 MB</div>
+                    </div>
+                </div>
+                <button class="btn-remover" onclick="removerArquivo()">×</button>
+            </div>
+
+            <!-- Categoria -->
+<div class="grupo-campo">
+    <label for="categoria">📂 Categoria</label>
+    <select id="categoria">
+        <option value="">Carregando categorias...</option>
+    </select>
+</div>
+
+
+            <!-- Botão Enviar -->
+            <button class="btn-enviar" id="btn-enviar" onclick="enviarArquivo()" disabled>Enviar Arquivo</button>
+
+            <!-- Barra de Progresso -->
+            <div class="barra-progresso" id="barra-progresso">
+                <div class="progresso" id="progresso"></div>
+            </div>
+
+            <!-- Mensagem -->
+            <div class="mensagem" id="mensagem"></div>
+        </div>
+    </div>
+
+        <script>
+        const API_URL = "https://docmind-nio4.onrender.com";
+        const token = localStorage.getItem("docmind_token");
+        let arquivoSelecionado = null;
+        let listaCategorias = [];
+
+        // Verifica se está logado
+        if (!token) {
+            alert("⚠️ Faça login primeiro!");
+            window.location.href = "index.html";
+        }
+
+        const areaUpload = document.getElementById("area-upload");
+        const inputArquivo = document.getElementById("input-arquivo");
+
+        // Carrega categorias do backend ao abrir a página
+        async function carregarCategorias() {
+            const select = document.getElementById("categoria");
+            try {
+                const resposta = await fetch(`${API_URL}/categorias`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (resposta.ok) {
+                    listaCategorias = await resposta.json();
+                    select.innerHTML = '<option value="">Selecione uma categoria...</option>';
+                    listaCategorias.forEach(cat => {
+                        const opcao = document.createElement("option");
+                        opcao.value = cat.id;
+                        opcao.textContent = cat.nome;
+                        select.appendChild(opcao);
+                    });
+                }
+            } catch (e) {
+                console.log("Não foi possível carregar categorias");
+            }
+        }
+        carregarCategorias();
+
+        // Eventos de Drag & Drop
+        areaUpload.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            areaUpload.classList.add("destacado");
+        });
+
+        areaUpload.addEventListener("dragleave", () => {
+            areaUpload.classList.remove("destacado");
+        });
+
+        areaUpload.addEventListener("drop", (e) => {
+            e.preventDefault();
+            areaUpload.classList.remove("destacado");
+            if (e.dataTransfer.files.length > 0) {
+                inputArquivo.files = e.dataTransfer.files;
+                tratarArquivoSelecionado();
+            }
+        });
+
+        // Quando arquivo é selecionado
+        inputArquivo.addEventListener("change", tratarArquivoSelecionado);
+
+        function tratarArquivoSelecionado() {
+            const arquivo = inputArquivo.files[0];
+            if (!arquivo) return;
+
+            // Valida tipo
+            if (arquivo.type !== "application/pdf" && !arquivo.name.endsWith(".pdf")) {
+                mostrarMensagem("❌ Por favor, selecione um arquivo PDF", "erro");
+                return;
+            }
+
+            // Valida tamanho (50MB)
+            if (arquivo.size > 50 * 1024 * 1024) {
+                mostrarMensagem("❌ Arquivo muito grande. Máximo: 50MB", "erro");
+                return;
+            }
+
+            arquivoSelecionado = arquivo;
+            
+            // Mostra informações
+            document.getElementById("nome-arquivo").textContent = arquivo.name;
+            document.getElementById("tamanho-arquivo").textContent = formatarTamanho(arquivo.size);
+            document.getElementById("arquivo-selecionado").classList.add("visivel");
+            document.getElementById("btn-enviar").disabled = false;
+            areaUpload.style.display = "none";
+            esconderMensagem();
+        }
+
+        function removerArquivo() {
+            arquivoSelecionado = null;
+            inputArquivo.value = "";
+            document.getElementById("arquivo-selecionado").classList.remove("visivel");
+            document.getElementById("btn-enviar").disabled = true;
+            areaUpload.style.display = "block";
+            esconderMensagem();
+        }
+
+        function formatarTamanho(bytes) {
+            if (bytes < 1024) return bytes + " B";
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+            return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+        }
+
+        async function enviarArquivo() {
+            if (!arquivoSelecionado) return;
+
+            const categoriaSelect = document.getElementById("categoria");
+            const categoriaId = categoriaSelect.value ? parseInt(categoriaSelect.value) : null;
+            const btn = document.getElementById("btn-enviar");
+            const barraProgresso = document.getElementById("barra-progresso");
+            const progresso = document.getElementById("progresso");
+
+            btn.disabled = true;
+            btn.textContent = "Enviando...";
+            barraProgresso.classList.add("visivel");
+            esconderMensagem();
+
+            // Simula progresso
+            progresso.style.width = "0%";
+            for (let i = 0; i <= 80; i += 10) {
+                await new Promise(r => setTimeout(r, 150));
+                progresso.style.width = i + "%";
+            }
+
+            const formData = new FormData();
+            formData.append("arquivo", arquivoSelecionado);
+            if (categoriaId) formData.append("categoria_id", categoriaId);
+
+            try {
+                const resposta = await fetch(`${API_URL}/documentos/upload`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`
+                    },
+                    body: formData
+                });
+
+                progresso.style.width = "100%";
+
+                if (resposta.ok) {
+                    mostrarMensagem("✅ Arquivo enviado com sucesso!", "sucesso");
+                    setTimeout(() => {
+                        removerArquivo();
+                        barraProgresso.classList.remove("visivel");
+                        progresso.style.width = "0%";
+                        btn.textContent = "Enviar Arquivo";
+                    }, 1500);
+                } else {
+                    let mensagemErro = "Erro ao enviar arquivo";
+                    try {
+                        const erro = await resposta.json();
+                        mensagemErro = erro.detail || erro.message || JSON.stringify(erro);
+                    } catch {}
+                    throw new Error(mensagemErro);
+                }
+            } catch (erro) {
+                mostrarMensagem("❌ " + erro.message, "erro");
+                barraProgresso.classList.remove("visivel");
+                progresso.style.width = "0%";
+            }
+
+            btn.disabled = false;
+            btn.textContent = "Enviar Arquivo";
+        }
+
+        function mostrarMensagem(texto, tipo) {
+            const msg = document.getElementById("mensagem");
+            msg.textContent = texto;
+            msg.className = `mensagem visivel ${tipo}`;
+        }
+
+        function esconderMensagem() {
+            document.getElementById("mensagem").classList.remove("visivel", "sucesso", "erro");
+        }
+    </script>
+</body>
+</html>
