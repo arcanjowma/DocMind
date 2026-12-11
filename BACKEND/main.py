@@ -52,13 +52,16 @@ else:
 
 
 # 📂 Servir arquivos do site
+# 📂 Servir TODOS os arquivos da pasta static
 STATIC_FOLDER = Path(__file__).parent / "static"
 
 if STATIC_FOLDER.exists():
-    app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
-    print(f"✅ Pasta static encontrada em: {STATIC_FOLDER}")
+    # Servir a pasta inteira de arquivos estáticos
+    app.mount("/", StaticFiles(directory=str(STATIC_FOLDER), html=True), name="static")
+    print(f"✅ Pasta static carregada: {STATIC_FOLDER}")
 else:
-    print(f"⚠️ Pasta static NÃO encontrada")
+    print(f"⚠️ Pasta static NÃO encontrada em: {STATIC_FOLDER}")
+
 
 
 # ✅ Página inicial — servir index.html
