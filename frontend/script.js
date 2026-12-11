@@ -260,4 +260,5 @@ window.onload = function() {
         if (e.key === "Enter") perguntarIA();
     });
 };
+// Atualização: URL correta para m1o4
 
