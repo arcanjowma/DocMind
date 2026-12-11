@@ -1,5 +1,5 @@
 // ================= CONFIGURAÇÃO =================
-const API_URL = "https://docmind-m1o4.onrender.com";
+const API_URL = "";
 let TOKEN = localStorage.getItem("docmind_token") || null;
 // =================================================
 

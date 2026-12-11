@@ -6,6 +6,10 @@ from routers import usuarios, documentos, categorias, chat
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pathlib import Path
+
 
 
   
@@ -69,3 +73,18 @@ async def read_root():
     if index_path.exists():
         return FileResponse(str(index_path))
     return {"mensagem": "DocMind está funcionando! 🚀"}
+
+
+# Servir arquivos do site
+STATIC_FOLDER = Path(__file__).parent / "static"
+
+if STATIC_FOLDER.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
+
+# Página inicial
+@app.get("/")
+async def pagina_inicial():
+    index_path = STATIC_FOLDER / "index.html"
+    if index_path.exists():
+        return FileResponse(str(index_path))
+    return {"mensagem": "Pasta static/index.html não encontrada"}
