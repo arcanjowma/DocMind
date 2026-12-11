@@ -305,9 +305,6 @@
 
     <script>
 const API_URL = "https://docmind-m1o4.onrender.com";
-
-document.body.style.border = "10px solid red";
-alert("VERSAO NOVA");
         let token = localStorage.getItem("docmind_token");
 
         // Verifica se já está logado ao abrir a página
@@ -326,8 +323,6 @@ alert("VERSAO NOVA");
 
         // ✅ Fazer Login
         async function fazerLogin() {
-    alert("TESTE VERCEL");
-
     const email = document.getElementById("email-login").value;
     const senha = document.getElementById("senha-login").value;
             const msg = document.getElementById("msg-login");
