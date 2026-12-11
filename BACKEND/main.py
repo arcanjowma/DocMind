@@ -51,7 +51,17 @@ else:
     print(f"⚠️ Pasta static NÃO encontrada em: {STATIC_FOLDER}")
 
 
-# ✅ Página inicial — SERVIR O INDEX.HTML
+# 📂 Servir arquivos do site
+STATIC_FOLDER = Path(__file__).parent / "static"
+
+if STATIC_FOLDER.exists():
+    app.mount("/static", StaticFiles(directory=str(STATIC_FOLDER)), name="static")
+    print(f"✅ Pasta static encontrada em: {STATIC_FOLDER}")
+else:
+    print(f"⚠️ Pasta static NÃO encontrada")
+
+
+# ✅ Página inicial — servir index.html
 @app.get("/")
 async def pagina_inicial():
     index_path = STATIC_FOLDER / "index.html"
@@ -66,3 +76,4 @@ async def pagina_inicial():
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
