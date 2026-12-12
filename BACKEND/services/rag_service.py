@@ -107,3 +107,4 @@ def salvar_no_vetor_store(documento_id, texto, categoria_id=None):
     """Salva o texto extraído no banco de dados"""
     print(f"✅ Documento {documento_id} processado: {len(texto)} caracteres")
     return True
+ 
