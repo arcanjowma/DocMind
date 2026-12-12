@@ -40,6 +40,7 @@ async def perguntar_ia(
             contexto = None
     
     contexto = contexto or ""
+    print(f"📤 CONTEXTO ENVIADO PARA IA:\n{contexto[:800]}\n---")
     mensagens = [
         {
             "role": "system",

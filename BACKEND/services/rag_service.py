@@ -100,7 +100,7 @@ def extrair_texto_pdf(caminho_arquivo):
             texto_pagina = pagina.extract_text() or ""
             texto += texto_pagina
         
-        print(f"📝 PDF lido com sucesso: {len(texto)} caracteres")
+        print(f"📄 TEXTO EXTRAÍDO DO PDF ({len(texto)} caracteres):\n---\n{texto[:500]}\n---")
         return texto
         
     except Exception as e:
