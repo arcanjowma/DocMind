@@ -20,7 +20,7 @@ def enviar_para_cloudinary(caminho_arquivo, pasta_usuario=None):
         resultado = cloudinary.uploader.upload(
             caminho_arquivo,
             folder=pasta,
-            resource_type="auto",  # Detecta automaticamente que é PDF
+            resource_type="raw",
             use_filename=True,
             unique_filename=False
         )
@@ -37,7 +37,7 @@ def enviar_para_cloudinary(caminho_arquivo, pasta_usuario=None):
 def excluir_do_cloudinary(public_id):
     """Exclui um arquivo do Cloudinary pelo public_id"""
     try:
-        resultado = cloudinary.uploader.destroy(public_id, resource_type="auto")
+        resultado = cloudinary.uploader.destroy(public_id, resource_type="raw")
         return resultado.get("result") == "ok"
     except Exception as e:
         print(f"❌ Erro ao excluir do Cloudinary: {str(e)}")
