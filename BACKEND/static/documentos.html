@@ -362,12 +362,13 @@
     }
 
     try {
-                let url = `${API_URL}/documentos`;
+                let url = `${API_URL}/documentos?t=${Date.now()}`;
                 if (categoriaAtual) {
-                    url += `?categoria_id=${categoriaAtual}`;
+                    url += `&categoria_id=${categoriaAtual}`;
                 }
 
                 const res = await fetch(url, {
+                    cache: "no-store",
                     headers: { "Authorization": `Bearer ${token}` }
                 });
 
@@ -427,7 +428,7 @@
                     headers: { "Authorization": `Bearer ${token}` }
                 });
                 if (res.ok) {
-                    carregarDocumentos();
+                    await carregarDocumentos();
                 }
             } catch (erro) {
                 alert("Erro ao excluir");
