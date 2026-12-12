@@ -89,40 +89,24 @@ def montar_contexto_para_ia(*args, **kwargs):
 
 
 def extrair_texto_pdf(caminho_arquivo):
-    """Extrai texto de PDF — de texto E de imagens dentro dele usando OCR"""
+    """Extrai texto de um arquivo PDF"""
     try:
-        import PyPDF2
-        from PIL import Image
-        import pytesseract
-        from pdf2image import convert_from_path
+        from pypdf import PdfReader
         
         texto = ""
+        leitor = PdfReader(caminho_arquivo)
         
-        # 🔹 Passo 1: Tenta extrair texto normalmente
-        with open(caminho_arquivo, "rb") as f:
-            leitor = PyPDF2.PdfReader(f)
-            for pagina in leitor.pages:
-                texto_pagina = pagina.extract_text() or ""
-                texto += texto_pagina
+        for pagina in leitor.pages:
+            texto_pagina = pagina.extract_text() or ""
+            texto += texto_pagina
         
-        print(f"📝 Texto direto do PDF: {len(texto)} caracteres")
-        
-        # 🔹 Passo 2: Se tem pouco texto, usa OCR nas imagens do PDF
-        if len(texto.strip()) < 100:  # Se tem pouquinho texto, provavelmente é imagem
-            print("🖼️  Pouco texto encontrado — aplicando OCR nas imagens...")
-            imagens = convert_from_path(caminho_arquivo)
-            
-            for i, imagem in enumerate(imagens):
-                texto_da_imagem = pytesseract.image_to_string(imagem, lang='por+eng')
-                texto += "\n" + texto_da_imagem
-                print(f"✅ Página {i+1} — OCR: {len(texto_da_imagem)} caracteres")
-        
-        print(f"📄 Total final: {len(texto)} caracteres")
+        print(f"📝 PDF lido com sucesso: {len(texto)} caracteres")
         return texto
         
     except Exception as e:
         print(f"❌ Erro ao extrair PDF: {str(e)}")
         return ""
+
 
 
 

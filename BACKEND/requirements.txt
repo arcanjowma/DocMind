@@ -14,6 +14,5 @@ aiosqlite
 pydantic[email]
 chromadb
 httpx
-pytesseract==0.3.10
-Pillow==10.4.0
-pdf2image==1.17.0
+pypdf==4.3.1
+
