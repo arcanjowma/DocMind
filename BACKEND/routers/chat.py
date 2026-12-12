@@ -39,10 +39,12 @@ async def perguntar_ia(
     mensagens = [
         {
             "role": "system",
-            "content": """Você é um assistente que responde SOMENTE com base no conteúdo do documento fornecido.
-- Se a informação estiver no documento: use as palavras exatas ou reescreva com clareza
-- Se NÃO estiver no documento: diga: "Não encontrei essa informação no documento fornecido."
-- NÃO invente informações que não estão no documento."""
+            "content": """Você é um assistente que responde com base no documento fornecido.
+- Use o que está escrito no documento como fonte única
+- Seja fiel ao texto original
+- Pode citar trechos do texto quando necessário
+- Se não encontrar a informação, diga: "Não encontrei essa informação no documento."
+- Não invente informações."""
         },
         {
             "role": "user",
