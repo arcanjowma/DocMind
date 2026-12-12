@@ -9,7 +9,7 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 # 🔄 Lista de modelos gratuitos — tenta um após o outro!
 # ✅ Modelos gratuitos com nomes corretos da API OpenRouter
 MODELOS_GRATUITOS = [
-    "meta-llama/llama-3.1-8b-instruct,
+    "meta-llama/llama-3.1-8b-instruct",
 ]
 
 
