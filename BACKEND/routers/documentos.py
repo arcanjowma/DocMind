@@ -3,6 +3,7 @@ from fastapi import BackgroundTasks, File, Form, UploadFile
 from typing import Optional
 import os
 import tempfile
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from starlette.concurrency import run_in_threadpool
@@ -145,6 +146,21 @@ async def obter_documento(
         "categoria_id": doc.categoria_id,
         "processado": doc.processado,
         "data_criacao": doc.data_criacao
+    }
+
+
+@router.delete("/limpar-fantasmas")
+async def limpar_fantasmas(
+    db: AsyncSession = Depends(get_db),
+    usuario_atual: Usuario = Depends(get_current_user),
+):
+    resultado = await db.execute(
+        delete(Documento).where(Documento.usuario_id == usuario_atual.id)
+    )
+    await db.commit()
+    return {
+        "mensagem": "Registros dos seus documentos removidos.",
+        "quantidade": resultado.rowcount or 0,
     }
 
 
