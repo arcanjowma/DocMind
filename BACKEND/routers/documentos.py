@@ -159,7 +159,7 @@ async def limpar_fantasmas(
     )
     await db.commit()
     return {
-        "mensagem": "Registros dos seus documentos removidos.",
+        "mensagem": "✅ Seus documentos foram removidos!",
         "quantidade": resultado.rowcount or 0,
     }
 
