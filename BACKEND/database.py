@@ -20,23 +20,33 @@ AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_co
 Base = declarative_base()
 
 
-async def _ensure_document_content_column(connection: AsyncConnection) -> None:
+async def _ensure_document_columns(connection: AsyncConnection) -> None:
     columns = await connection.run_sync(
         lambda sync_connection: {
             column["name"]
             for column in inspect(sync_connection).get_columns("documentos")
         }
     )
-    if "conteudo" not in columns:
-        await connection.execute(
-            text("ALTER TABLE documentos ADD COLUMN conteudo TEXT")
-        )
+    column_definitions = {
+        "conteudo": "TEXT",
+        "arquivo_url": "VARCHAR",
+        "cloudinary_public_id": "VARCHAR",
+        "status": "VARCHAR(30) NOT NULL DEFAULT 'pendente'",
+    }
+    for column_name, column_type in column_definitions.items():
+        if column_name not in columns:
+            await connection.execute(
+                text(
+                    f"ALTER TABLE documentos ADD COLUMN {column_name} {column_type}"
+                )
+            )
+            print(f"✅ Coluna '{column_name}' adicionada à tabela documentos.")
 
 
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        await _ensure_document_content_column(conn)
+        await _ensure_document_columns(conn)
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:

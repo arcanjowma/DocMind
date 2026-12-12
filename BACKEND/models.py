@@ -34,6 +34,9 @@ class Documento(Base):
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     categoria_id = Column(Integer, ForeignKey("categorias.id"))
     conteudo = Column(Text, nullable=True)
+    arquivo_url = Column(String(1000), nullable=True)
+    cloudinary_public_id = Column(String(255), nullable=True)
+    status = Column(String(30), default="pendente", nullable=False)
     processado = Column(Boolean, default=False)
     data_criacao = Column(DateTime(timezone=True), server_default=func.now())
 
@@ -91,6 +94,5 @@ class Categoria(Base):
     
     usuario = relationship("Usuario", back_populates="categorias")
     documentos = relationship("Documento", back_populates="categoria")
-
 
 

@@ -1,24 +1,47 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Optional
-from services.rag_service import extrair_texto_pdf, salvar_no_vetor_store
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, BackgroundTasks
-from sqlalchemy import func
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import BackgroundTasks, File, Form, UploadFile
+from fastapi.responses import FileResponse, Response
+from typing import Optional
+import os
+import tempfile
+from urllib.parse import urlparse
+
+import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from typing import Optional, List
-import os
-import shutil
-from datetime import datetime
+from starlette.concurrency import run_in_threadpool
+
 from database import get_db
 from models import Usuario, Documento, Categoria
-from schemas import DocumentoResponse  # ✅ Aqui!
 from auth import get_current_user
+from services.cloudinary_service import enviar_para_cloudinary, excluir_do_cloudinary
+from services.rag_service import extrair_texto_pdf, salvar_no_vetor_store
 
 
 router = APIRouter(prefix="/documentos", tags=["Documentos"])
 
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+async def _baixar_arquivo_cloud(url: str, nome_arquivo: str) -> Response:
+    parsed_url = urlparse(url)
+    if parsed_url.scheme != "https" or parsed_url.hostname != "res.cloudinary.com":
+        raise HTTPException(status_code=502, detail="URL de arquivo Cloudinary inválida")
+
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resposta = await client.get(url)
+            resposta.raise_for_status()
+    except httpx.HTTPError as erro:
+        raise HTTPException(
+            status_code=502,
+            detail="Não foi possível baixar o arquivo do Cloudinary",
+        ) from erro
+
+    return Response(
+        content=resposta.content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{nome_arquivo}"'},
+    )
+
 
 @router.post("/upload")
 async def upload_pdf(
@@ -28,37 +51,63 @@ async def upload_pdf(
     db: AsyncSession = Depends(get_db),
     usuario_atual: Usuario = Depends(get_current_user)
 ):
-    # Cria o caminho seguro do arquivo
-    nome_seguro = arquivo.filename.replace(" ", "_")
-    caminho_completo = os.path.join(UPLOAD_DIR, nome_seguro)
-    
-    # Salva o arquivo na pasta
-    with open(caminho_completo, "wb") as f:
-        shutil.copyfileobj(arquivo.file, f)
+    nome_arquivo = arquivo.filename or "documento.pdf"
+    conteudo_arquivo = await arquivo.read()
+    caminho_temp = ""
+    resultado_cloud = None
 
-    texto_pdf = extrair_texto_pdf(caminho_completo)
-    
-    # Cria o registro no banco
-    novo_doc = Documento(
-        titulo=arquivo.filename,
-        nome_arquivo=arquivo.filename,
-        arquivo_caminho=caminho_completo,
-        tamanho=os.path.getsize(caminho_completo),
-        paginas=None,
-        resumo=None,
-        usuario_id=usuario_atual.id,
-        categoria_id=categoria_id,
-        processado=True
-    )
-    
-    db.add(novo_doc)
-    novo_doc.conteudo = texto_pdf
-    await db.commit()
-    print(f"✅ Documento salvo com {len(texto_pdf)} caracteres de conteúdo")
-    
-    # ✅ PEGUE O ID ANTES do refresh ou fechamento da sessão
-    doc_id = novo_doc.id
-    await db.refresh(novo_doc)
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as arquivo_temp:
+            arquivo_temp.write(conteudo_arquivo)
+            caminho_temp = arquivo_temp.name
+
+        resultado_cloud = await run_in_threadpool(
+            enviar_para_cloudinary,
+            caminho_temp,
+            pasta_usuario=str(usuario_atual.id),
+        )
+        if not resultado_cloud.get("sucesso"):
+            raise HTTPException(
+                status_code=502,
+                detail=resultado_cloud.get("erro", "Falha ao enviar arquivo ao Cloudinary"),
+            )
+
+        texto_pdf = await run_in_threadpool(extrair_texto_pdf, caminho_temp)
+        novo_doc = Documento(
+            titulo=nome_arquivo,
+            nome_arquivo=nome_arquivo,
+            arquivo_caminho=resultado_cloud["url"],
+            tamanho=len(conteudo_arquivo),
+            paginas=None,
+            resumo=None,
+            conteudo=texto_pdf,
+            arquivo_url=resultado_cloud["url"],
+            cloudinary_public_id=resultado_cloud["public_id"],
+            status="processado" if texto_pdf else "pendente",
+            usuario_id=usuario_atual.id,
+            categoria_id=categoria_id,
+            processado=bool(texto_pdf),
+        )
+
+        db.add(novo_doc)
+        try:
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            excluido = await run_in_threadpool(
+                excluir_do_cloudinary,
+                resultado_cloud["public_id"],
+            )
+            if not excluido:
+                print("Falha ao remover do Cloudinary após erro ao salvar no banco.")
+            raise
+
+        print(f"✅ Documento salvo com {len(texto_pdf)} caracteres de conteúdo")
+        doc_id = novo_doc.id
+        await db.refresh(novo_doc)
+    finally:
+        if caminho_temp and os.path.exists(caminho_temp):
+            os.remove(caminho_temp)
     
     # ✅ Indexa o PDF em SEGUNDO PLANO para não travar o upload
     def indexar_arquivo():
@@ -132,8 +181,6 @@ async def baixar_documento(
     db: AsyncSession = Depends(get_db),
     usuario_atual: Usuario = Depends(get_current_user)
 ):
-    from fastapi.responses import FileResponse
-    
     result = await db.execute(
         select(Documento)
         .where(Documento.id == doc_id, Documento.usuario_id == usuario_atual.id)
@@ -143,7 +190,9 @@ async def baixar_documento(
     if not doc:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
     
-    if not os.path.exists(doc.arquivo_caminho):
+    if doc.arquivo_url:
+        return await _baixar_arquivo_cloud(doc.arquivo_url, doc.nome_arquivo)
+    if not doc.arquivo_caminho or not os.path.exists(doc.arquivo_caminho):
         raise HTTPException(status_code=404, detail="Arquivo não encontrado no servidor")
     
     return FileResponse(
@@ -168,7 +217,14 @@ async def excluir_documento(
     if not doc:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
     
-    if os.path.exists(doc.arquivo_caminho):
+    if doc.cloudinary_public_id:
+        excluido = await run_in_threadpool(
+            excluir_do_cloudinary,
+            doc.cloudinary_public_id,
+        )
+        if not excluido:
+            raise HTTPException(status_code=502, detail="Não foi possível excluir o arquivo do Cloudinary")
+    elif doc.arquivo_caminho and os.path.exists(doc.arquivo_caminho):
         os.remove(doc.arquivo_caminho)
     
     await db.delete(doc)
@@ -241,11 +297,6 @@ async def dashboard_resumo(
         ]
     }
 
-
-
-from fastapi import Response
-import os
-
 # ✅ BAIXAR DOCUMENTO
 @router.get("/{documento_id}/baixar")
 async def baixar_documento(
@@ -264,7 +315,12 @@ async def baixar_documento(
     if not documento:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
     
-    if not os.path.exists(documento.arquivo_caminho):
+    if documento.arquivo_url:
+        return await _baixar_arquivo_cloud(
+            documento.arquivo_url,
+            documento.nome_arquivo,
+        )
+    if not documento.arquivo_caminho or not os.path.exists(documento.arquivo_caminho):
         raise HTTPException(status_code=404, detail="Arquivo não encontrado no servidor")
     
     with open(documento.arquivo_caminho, "rb") as f:
