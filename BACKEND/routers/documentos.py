@@ -46,13 +46,13 @@ async def upload_pdf(
         tamanho=os.path.getsize(caminho_completo),
         paginas=None,
         resumo=None,
-        conteudo=texto_pdf,
         usuario_id=usuario_atual.id,
         categoria_id=categoria_id,
         processado=True
     )
     
     db.add(novo_doc)
+    novo_doc.conteudo = texto_pdf
     await db.commit()
     print(f"✅ Documento salvo com {len(texto_pdf)} caracteres de conteúdo")
     
