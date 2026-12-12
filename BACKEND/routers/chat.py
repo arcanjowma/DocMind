@@ -29,18 +29,13 @@ async def perguntar_ia(
         if not doc or doc.usuario_id != usuario_atual.id:
             raise HTTPException(status_code=404, detail="Documento não encontrado")
         
-        nome_arquivo = doc.nome_arquivo
+        nome_arquivo = doc.nome_arquivo  # ✅ Mantive o nome correto!
+        contexto = doc.conteudo or ""     # ✅ Pega o texto direto do banco
         
-        # ✅ Usando a nova busca inteligente
-        try:
-            from services.rag_service import montar_contexto_para_ia
-            contexto = montar_contexto_para_ia(doc.id, doc.nome_arquivo, entrada.pergunta)
-        except Exception as e:
-            print(f"⚠️ Não foi possível carregar o contexto: {e}")
-            contexto = None
-    
-    contexto = contexto or ""
-    print(f"📤 CONTEXTO ENVIADO PARA IA:\n{contexto[:800]}\n---")
+        # ✅ Log para confirmar nos logs
+        print(f"📄 Documento: {nome_arquivo} | Conteúdo: {len(contexto)} caracteres")
+
+
     mensagens = [
         {
             "role": "system",
