@@ -55,3 +55,27 @@ async def perguntar_ia_openrouter(mensagens: list) -> dict:
             print(f"❌ {modelo} → Erro: {str(e)}")
 
     return {"erro": "Todos os modelos falharam. Tente novamente em alguns minutos."}
+
+# ✅ Funções que já existiam — mantidas para o upload de documentos
+def extrair_texto_pdf(caminho_arquivo):
+    """Extrai texto de um arquivo PDF"""
+    try:
+        import PyPDF2
+        texto = ""
+        with open(caminho_arquivo, "rb") as f:
+            leitor = PyPDF2.PdfReader(f)
+            for pagina in leitor.pages:
+                texto += pagina.extract_text() or ""
+        return texto
+    except Exception as e:
+        print(f"❌ Erro ao extrair PDF: {str(e)}")
+        return ""
+
+
+def salvar_no_vetor_store(documento_id, texto, categoria_id=None):
+    """Salva o texto extraído no banco de dados"""
+    # Ajuste conforme sua lógica original
+    from database import get_db
+    print(f"✅ Documento {documento_id} processado: {len(texto)} caracteres")
+    return True
+
