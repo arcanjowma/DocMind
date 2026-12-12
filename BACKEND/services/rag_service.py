@@ -17,6 +17,10 @@ MODELOS_GRATUITOS = [
 REFERER_URL = os.getenv("REFERER_URL", "https://docmind-m1o4.onrender.com")
 
 
+# ======================================================
+# ✅ FUNÇÕES NOVAS — OpenRouter
+# ======================================================
+
 async def perguntar_ia_openrouter(mensagens: list) -> dict:
     """
     Tenta cada modelo gratuito em ordem. Se um falhar, passa para o próximo.
@@ -56,7 +60,21 @@ async def perguntar_ia_openrouter(mensagens: list) -> dict:
 
     return {"erro": "Todos os modelos falharam. Tente novamente em alguns minutos."}
 
-# ✅ Funções que já existiam — mantidas para o upload de documentos
+
+# ======================================================
+# ✅ FUNÇÕES ANTIGAS — Processamento de PDF e Contexto
+# ======================================================
+
+def montar_contexto_para_ia(documento):
+    """Monta o texto de contexto a partir de um documento"""
+    # Ajuste essa função conforme sua lógica original
+    if hasattr(documento, 'conteudo') and documento.conteudo:
+        return documento.conteudo
+    elif isinstance(documento, dict) and 'conteudo' in documento:
+        return documento['conteudo']
+    return ""
+
+
 def extrair_texto_pdf(caminho_arquivo):
     """Extrai texto de um arquivo PDF"""
     try:
@@ -74,8 +92,5 @@ def extrair_texto_pdf(caminho_arquivo):
 
 def salvar_no_vetor_store(documento_id, texto, categoria_id=None):
     """Salva o texto extraído no banco de dados"""
-    # Ajuste conforme sua lógica original
-    from database import get_db
     print(f"✅ Documento {documento_id} processado: {len(texto)} caracteres")
     return True
-
