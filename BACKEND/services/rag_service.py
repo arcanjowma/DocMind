@@ -8,10 +8,34 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 # 🔄 Lista de modelos gratuitos — tenta um após o outro!
 MODELOS_GRATUITOS = [
-    "mistralai/mistral-7b-instruct:free",
-    "meta-llama/llama-3-8b-instruct:free",
+    "mistralai/mistral-small-24b-instruct-2501:free",
+    "meta-llama/llama-3.1-8b-instruct:free",
+    "meta-llama/llama-3.1-70b-instruct:free",
     "huggingfaceh4/zephyr-7b-beta:free",
-    "google/gemma-7b-it:free",
+    "Muse Ember 1.1:free",
+"Flint Mais recente:free",
+"Flint Mais 1.1:free",
+"toocall:free",
+"Transcribe 2 pro:free",
+"S3 Pro:free",
+"LingDT Decision Fast 1.0:free",
+"Decidr Flash v1.3:free",
+"Decider v1.3:free",
+"LFM-1.7B:free",
+"HeyGen Voice Turbo:free",
+"Nemotron 3.5 Embed 1B:free",
+"Nemotron 3.5 Embed 8B:free",
+"Nemotron 3.5 Reclassificado para 8B:free",
+"Decider Flash Ultima versão:free",
+"Nemotron 3.5 Super VL:free",
+"Decider Latest:free",
+"Span-01 Lite:free",
+"Nemotron 3.5 Lightning:free",
+"S2.1 Pro:free",
+"Nemotron 3 Ultra:free",
+"Nemotron 3 Nano:free",
+"Gemma 4 26B A4B:free",
+"Gemma 4 13B:free",
 ]
 
 REFERER_URL = os.getenv("REFERER_URL", "https://docmind-m1o4.onrender.com")
@@ -65,14 +89,25 @@ async def perguntar_ia_openrouter(mensagens: list) -> dict:
 # ✅ FUNÇÕES ANTIGAS — Processamento de PDF e Contexto
 # ======================================================
 
-def montar_contexto_para_ia(documento):
-    """Monta o texto de contexto a partir de um documento"""
-    # Ajuste essa função conforme sua lógica original
+def montar_contexto_para_ia(*args, **kwargs):
+    """Monta o texto de contexto a partir de um documento — aceita qualquer quantidade de argumentos"""
+    documento = args[0] if args else kwargs.get('documento')
+    
+    # Extrai o conteúdo do documento
     if hasattr(documento, 'conteudo') and documento.conteudo:
-        return documento.conteudo
+        texto = documento.conteudo
     elif isinstance(documento, dict) and 'conteudo' in documento:
-        return documento['conteudo']
-    return ""
+        texto = documento['conteudo']
+    else:
+        texto = ""
+    
+    # Limita o tamanho para não sobrecarregar a IA
+    max_caracteres = 8000
+    if len(texto) > max_caracteres:
+        texto = texto[:max_caracteres] + "\n...[conteúdo truncado]"
+    
+    return texto
+
 
 
 def extrair_texto_pdf(caminho_arquivo):
