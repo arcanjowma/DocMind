@@ -13,3 +13,4 @@ requests
 aiosqlite
 pydantic[email]
 chromadb
+httpx

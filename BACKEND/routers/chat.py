@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from models import Usuario, Documento
 from auth import get_current_user
+from services.rag_service import perguntar_ia_openrouter
 
 
 
@@ -15,7 +16,11 @@ class PerguntaInput(BaseModel):
     pergunta: str
     documento_id: int | None = None
 
-async def responder_com_contexto(pergunta: str, contexto: str = None, nome_arquivo: str = None) -> str:
+async def responder_com_contexto(
+    pergunta: str,
+    contexto: str | None = None,
+    nome_arquivo: str | None = None
+) -> dict[str, str]:
     """Monta o prompt e envia para a IA com contexto melhorado"""
     
     if contexto and nome_arquivo:
@@ -43,9 +48,8 @@ async def responder_com_contexto(pergunta: str, contexto: str = None, nome_arqui
 
 ✅ Resposta:"""
     
-    from services.rag_service import perguntar_ia_local
-    resposta = await perguntar_ia_local(prompt)
-    return resposta
+    mensagens = [{"role": "user", "content": prompt}]
+    return await perguntar_ia_openrouter(mensagens)
 
 # ✅ A SUA FUNÇÃO JÁ EXISTE — VEM DEPOIS
 @router.post("/perguntar")
@@ -72,14 +76,18 @@ async def perguntar_ia(
             print(f"⚠️ Não foi possível carregar o contexto: {e}")
             contexto = None
     
-    resposta_texto = await responder_com_contexto(
+    resultado_ia = await responder_com_contexto(
         pergunta=entrada.pergunta,
         contexto=contexto,
         nome_arquivo=nome_arquivo
     )
+
+    if "erro" in resultado_ia:
+        raise HTTPException(status_code=502, detail=resultado_ia["erro"])
     
     return {
-        "resposta": resposta_texto,
+        "resposta": resultado_ia["resposta"],
+        "modelo_usado": resultado_ia["modelo_usado"],
         "origem": nome_arquivo
     }
 
