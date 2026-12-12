@@ -1,4 +1,3 @@
-from services.rag_service import montar_contexto_para_ia
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,42 +15,6 @@ class PerguntaInput(BaseModel):
     pergunta: str
     documento_id: int | None = None
 
-async def responder_com_contexto(
-    pergunta: str,
-    contexto: str | None = None,
-    nome_arquivo: str | None = None
-) -> dict[str, str]:
-    """Monta o prompt e envia para a IA com contexto melhorado"""
-    
-    if contexto and nome_arquivo:
-        prompt = f"""Você é um assistente especialista em analisar documentos.
-
-📄 Sobre o documento: {nome_arquivo}
-
-📝 Trechos relevantes encontrados:
-{contexto}
-
-❓ Pergunta: {pergunta}
-
-📋 INSTRUÇÕES:
-1. Responda baseando-se SOMENTE nas informações dos trechos acima.
-2. Se a informação NÃO estiver presente, diga claramente: "Não encontrei essa informação no documento."
-3. Não invente dados, datas ou regras.
-4. Seja claro, direto e completo. Cite detalhes quando possível.
-5. Se houver informação suficiente, organize sua resposta em tópicos.
-
-✅ Resposta:"""
-    else:
-        prompt = f"""Você é um assistente prestativo e claro.
-
-❓ Pergunta: {pergunta}
-
-✅ Resposta:"""
-    
-    mensagens = [{"role": "user", "content": prompt}]
-    return await perguntar_ia_openrouter(mensagens)
-
-# ✅ A SUA FUNÇÃO JÁ EXISTE — VEM DEPOIS
 @router.post("/perguntar")
 async def perguntar_ia(
     entrada: PerguntaInput,
@@ -76,11 +39,28 @@ async def perguntar_ia(
             print(f"⚠️ Não foi possível carregar o contexto: {e}")
             contexto = None
     
-    resultado_ia = await responder_com_contexto(
-        pergunta=entrada.pergunta,
-        contexto=contexto,
-        nome_arquivo=nome_arquivo
-    )
+    contexto = contexto or ""
+    mensagens = [
+        {
+            "role": "system",
+            "content": """Você é um assistente que responde SOMENTE com base no conteúdo do documento fornecido.
+- Se a informação estiver no documento: use as palavras exatas ou reescreva com clareza
+- Se NÃO estiver no documento: diga: "Não encontrei essa informação no documento fornecido."
+- NÃO invente informações que não estão no documento."""
+        },
+        {
+            "role": "user",
+            "content": f"""=== CONTEÚDO DO DOCUMENTO ===
+{contexto}
+============================
+
+Pergunta: {entrada.pergunta}
+
+Responda usando APENAS as informações do documento acima."""
+        }
+    ]
+
+    resultado_ia = await perguntar_ia_openrouter(mensagens)
 
     if "erro" in resultado_ia:
         raise HTTPException(status_code=502, detail=resultado_ia["erro"])

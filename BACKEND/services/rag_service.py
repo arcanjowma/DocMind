@@ -78,7 +78,7 @@ def montar_contexto_para_ia(*args, **kwargs):
         texto = documento['conteudo']
     else:
         texto = ""
-    
+    print(f"📄 CONTEXTO ENVIADO → Tamanho: {len(texto)} caracteres | Primeiros 150: {texto[:150]}")
     # Limita o tamanho para não sobrecarregar a IA
     max_caracteres = 8000
     if len(texto) > max_caracteres:
