@@ -181,6 +181,8 @@
             border-radius: 6px;
             transition: all 0.2s;
             white-space: nowrap;
+            color: inherit;
+            text-decoration: none;
         }
 
         .btn-acao:hover {
@@ -404,7 +406,10 @@
                 </div>
             </div>
             <div class="doc-acoes">
-                <button class="btn-acao" onclick="baixarDocumento(${doc.id})">⬇️ Baixar</button>
+                <a href="${doc.arquivo_url || '#'}" target="_blank" rel="noopener noreferrer"
+                   class="btn-acao" ${!doc.arquivo_url ? 'style="pointer-events:none; opacity:0.5"' : ''}>
+                    📄 Baixar
+                </a>
                 <button class="btn-acao excluir" onclick="excluirDocumento(${doc.id})">🗑️ Excluir</button>
             </div>
         </div>
@@ -439,37 +444,6 @@
         carregarCategorias().then(() => {
             carregarDocumentos();
         });
-
-                // ✅ Baixar documento
-                async function baixarDocumento(id) {
-            try {
-                const res = await fetch(`${API_URL}/documentos/${id}/baixar`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
-                if (res.ok) {
-                    const blob = await res.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    // Pega o nome do arquivo do cabeçalho ou usa um padrão
-                    const contentDisp = res.headers.get('Content-Disposition');
-                    let nomeArquivo = "documento.pdf";
-                    if (contentDisp) {
-                        const match = contentDisp.match(/filename="(.+)"/);
-                        if (match) nomeArquivo = match[1];
-                    }
-                    a.download = nomeArquivo;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    window.URL.revokeObjectURL(url);
-                } else {
-                    alert("❌ Erro ao baixar: " + res.status);
-                }
-            } catch (erro) {
-                alert("❌ Erro de conexão");
-            }
-        }
 
  </script>
 </body>

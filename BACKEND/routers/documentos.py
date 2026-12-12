@@ -1,12 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi import BackgroundTasks, File, Form, UploadFile
-from fastapi.responses import FileResponse, Response
 from typing import Optional
 import os
 import tempfile
-from urllib.parse import urlparse
-
-import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from starlette.concurrency import run_in_threadpool
@@ -19,29 +15,6 @@ from services.rag_service import extrair_texto_pdf, salvar_no_vetor_store
 
 
 router = APIRouter(prefix="/documentos", tags=["Documentos"])
-
-
-async def _baixar_arquivo_cloud(url: str, nome_arquivo: str) -> Response:
-    parsed_url = urlparse(url)
-    if parsed_url.scheme != "https" or parsed_url.hostname != "res.cloudinary.com":
-        raise HTTPException(status_code=502, detail="URL de arquivo Cloudinary inválida")
-
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resposta = await client.get(url)
-            resposta.raise_for_status()
-    except httpx.HTTPError as erro:
-        raise HTTPException(
-            status_code=502,
-            detail="Não foi possível baixar o arquivo do Cloudinary",
-        ) from erro
-
-    return Response(
-        content=resposta.content,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{nome_arquivo}"'},
-    )
-
 
 @router.post("/upload")
 async def upload_pdf(
@@ -175,33 +148,6 @@ async def obter_documento(
     }
 
 
-@router.get("/{doc_id}/download")
-async def baixar_documento(
-    doc_id: int,
-    db: AsyncSession = Depends(get_db),
-    usuario_atual: Usuario = Depends(get_current_user)
-):
-    result = await db.execute(
-        select(Documento)
-        .where(Documento.id == doc_id, Documento.usuario_id == usuario_atual.id)
-    )
-    doc = result.scalar_one_or_none()
-    
-    if not doc:
-        raise HTTPException(status_code=404, detail="Documento não encontrado")
-    
-    if doc.arquivo_url:
-        return await _baixar_arquivo_cloud(doc.arquivo_url, doc.nome_arquivo)
-    if not doc.arquivo_caminho or not os.path.exists(doc.arquivo_caminho):
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado no servidor")
-    
-    return FileResponse(
-        path=doc.arquivo_caminho,
-        filename=doc.nome_arquivo,
-        media_type="application/pdf"
-    )
-
-
 @router.delete("/{doc_id}")
 async def excluir_documento(
     doc_id: int,
@@ -296,43 +242,6 @@ async def dashboard_resumo(
             } for d in mais_acessados
         ]
     }
-
-# ✅ BAIXAR DOCUMENTO
-@router.get("/{documento_id}/baixar")
-async def baixar_documento(
-    documento_id: int,
-    db: AsyncSession = Depends(get_db),
-    usuario_atual: Usuario = Depends(get_current_user)
-):
-    resultado = await db.execute(
-        select(Documento).where(
-            Documento.id == documento_id,
-            Documento.usuario_id == usuario_atual.id
-        )
-    )
-    documento = resultado.scalar_one_or_none()
-    
-    if not documento:
-        raise HTTPException(status_code=404, detail="Documento não encontrado")
-    
-    if documento.arquivo_url:
-        return await _baixar_arquivo_cloud(
-            documento.arquivo_url,
-            documento.nome_arquivo,
-        )
-    if not documento.arquivo_caminho or not os.path.exists(documento.arquivo_caminho):
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado no servidor")
-    
-    with open(documento.arquivo_caminho, "rb") as f:
-        conteudo = f.read()
-    
-    return Response(
-        content=conteudo,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{documento.nome_arquivo}"'
-        }
-    )
 
 @router.post("/{doc_id}/acessar")
 async def registrar_acesso(
