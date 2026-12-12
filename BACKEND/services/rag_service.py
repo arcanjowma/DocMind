@@ -7,36 +7,14 @@ load_dotenv()
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 # 🔄 Lista de modelos gratuitos — tenta um após o outro!
+# ✅ Modelos gratuitos com nomes corretos da API OpenRouter
 MODELOS_GRATUITOS = [
-    "mistralai/mistral-small-24b-instruct-2501:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
     "meta-llama/llama-3.1-8b-instruct:free",
-    "meta-llama/llama-3.1-70b-instruct:free",
-    "huggingfaceh4/zephyr-7b-beta:free",
-    "Muse Ember 1.1:free",
-"Flint Mais recente:free",
-"Flint Mais 1.1:free",
-"toocall:free",
-"Transcribe 2 pro:free",
-"S3 Pro:free",
-"LingDT Decision Fast 1.0:free",
-"Decidr Flash v1.3:free",
-"Decider v1.3:free",
-"LFM-1.7B:free",
-"HeyGen Voice Turbo:free",
-"Nemotron 3.5 Embed 1B:free",
-"Nemotron 3.5 Embed 8B:free",
-"Nemotron 3.5 Reclassificado para 8B:free",
-"Decider Flash Ultima versão:free",
-"Nemotron 3.5 Super VL:free",
-"Decider Latest:free",
-"Span-01 Lite:free",
-"Nemotron 3.5 Lightning:free",
-"S2.1 Pro:free",
-"Nemotron 3 Ultra:free",
-"Nemotron 3 Nano:free",
-"Gemma 4 26B A4B:free",
-"Gemma 4 13B:free",
+    "mistralai/mistral-small-3.1-instruct-2503:free",
+    "google/gemma-3-12b-it:free",
 ]
+
 
 REFERER_URL = os.getenv("REFERER_URL", "https://docmind-m1o4.onrender.com")
 
