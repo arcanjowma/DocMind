@@ -164,35 +164,48 @@ async def limpar_fantasmas(
     }
 
 
-@router.delete("/{doc_id}")
+@router.delete("/{documento_id}")
 async def excluir_documento(
-    doc_id: int,
+    documento_id: int,
     db: AsyncSession = Depends(get_db),
     usuario_atual: Usuario = Depends(get_current_user)
 ):
     result = await db.execute(
         select(Documento)
-        .where(Documento.id == doc_id, Documento.usuario_id == usuario_atual.id)
+        .where(
+            Documento.id == documento_id,
+            Documento.usuario_id == usuario_atual.id,
+        )
     )
     doc = result.scalar_one_or_none()
     
     if not doc:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
     
+    avisos = []
     if doc.cloudinary_public_id:
         excluido = await run_in_threadpool(
             excluir_do_cloudinary,
             doc.cloudinary_public_id,
         )
         if not excluido:
-            raise HTTPException(status_code=502, detail="Não foi possível excluir o arquivo do Cloudinary")
+            avisos.append(
+                "O Cloudinary não confirmou a exclusão do arquivo."
+            )
     elif doc.arquivo_caminho and os.path.exists(doc.arquivo_caminho):
-        os.remove(doc.arquivo_caminho)
+        try:
+            os.remove(doc.arquivo_caminho)
+        except OSError as erro:
+            print(f"⚠️ Não foi possível remover o arquivo local: {erro}")
+            avisos.append("O arquivo local não pôde ser removido.")
     
     await db.delete(doc)
     await db.commit()
     
-    return {"mensagem": "✅ Documento excluído com sucesso!"}
+    return {
+        "mensagem": "✅ Documento excluído com sucesso!",
+        "avisos": avisos,
+    }
 
 @router.get("/dashboard/resumo")
 async def dashboard_resumo(

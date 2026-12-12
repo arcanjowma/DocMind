@@ -257,12 +257,6 @@
             <button class="btn-voltar" onclick="window.location.href='index.html'">← Voltar</button>
         </div>
 
-        <div style="text-align: right; margin-bottom: 15px;">
-            <button hidden onclick="limparTodosDocumentos()" style="background: #dc2626; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px;">
-                🧹 Limpar todos os documentos
-            </button>
-        </div>
-
         <!-- 🔍 Filtro por Categoria -->
         <div class="card-filtro">
             <div class="linha-filtro">
@@ -446,52 +440,10 @@
             }
         }
 
-        async function limparTodosDocumentos() {
-            if (!confirm("Isso removerá os registros de todos os seus documentos. Deseja continuar?")) return;
-
-            try {
-                const res = await fetch(`${API_URL}/documentos/limpar-fantasmas`, {
-                    method: "DELETE",
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
-                const dados = await res.json();
-
-                if (!res.ok) {
-                    alert(dados.detail || "Não foi possível limpar os documentos.");
-                    return;
-                }
-
-                alert(`${dados.mensagem} Quantidade removida: ${dados.quantidade}.`);
-                await carregarDocumentos();
-            } catch (erro) {
-                console.error("Erro ao limpar documentos:", erro);
-                alert("Erro de conexão ao limpar os documentos.");
-            }
-        }
-
         // ✅ Iniciar
         carregarCategorias().then(() => {
             carregarDocumentos();
         });
-
-        async function limparTodosDocumentos() {
-    if (!confirm('Tem certeza? Isso irá remover TODOS os seus documentos da lista!')) return;
-    
-    try {
-        const resposta = await fetch('/documentos/limpar-fantasmas', {
-            method: 'DELETE',
-            headers: {
-                'Authorization': `Bearer ${localStorage.getItem('docmind_token')}`
-            }
-        });
-        const dados = await resposta.json();
-        alert(dados.mensagem || '✅ Limpo com sucesso!');
-        window.location.reload();
-    } catch (erro) {
-        alert('❌ Erro: ' + erro.message);
-    }
-}
-
 
  </script>
 </body>
