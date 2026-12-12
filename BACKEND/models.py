@@ -24,7 +24,6 @@ class Usuario(Base):
 
 class Documento(Base):
     __tablename__ = "documentos"
-    
     id = Column(Integer, primary_key=True, index=True)
     titulo = Column(String(255), nullable=True)  # ✅ Adicionado
     nome_arquivo = Column(String(255), nullable=False)
@@ -34,6 +33,7 @@ class Documento(Base):
     resumo = Column(Text)
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     categoria_id = Column(Integer, ForeignKey("categorias.id"))
+    conteudo = Column(Text, nullable=True)
     processado = Column(Boolean, default=False)
     data_criacao = Column(DateTime(timezone=True), server_default=func.now())
 

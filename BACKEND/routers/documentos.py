@@ -35,6 +35,8 @@ async def upload_pdf(
     # Salva o arquivo na pasta
     with open(caminho_completo, "wb") as f:
         shutil.copyfileobj(arquivo.file, f)
+
+    texto_pdf = extrair_texto_pdf(caminho_completo)
     
     # Cria o registro no banco
     novo_doc = Documento(
@@ -44,6 +46,7 @@ async def upload_pdf(
         tamanho=os.path.getsize(caminho_completo),
         paginas=None,
         resumo=None,
+        conteudo=texto_pdf,
         usuario_id=usuario_atual.id,
         categoria_id=categoria_id,
         processado=True
@@ -51,20 +54,17 @@ async def upload_pdf(
     
     db.add(novo_doc)
     await db.commit()
+    print(f"✅ Documento salvo com {len(texto_pdf)} caracteres de conteúdo")
     
     # ✅ PEGUE O ID ANTES do refresh ou fechamento da sessão
     doc_id = novo_doc.id
-    doc_nome = novo_doc.nome_arquivo
-    
     await db.refresh(novo_doc)
     
     # ✅ Indexa o PDF em SEGUNDO PLANO para não travar o upload
     def indexar_arquivo():
         try:
-            from services.rag_service import extrair_texto_pdf, salvar_no_vetor_store
-            texto_pdf = extrair_texto_pdf(caminho_completo)
             if texto_pdf:
-                salvar_no_vetor_store(doc_id, doc_nome, texto_pdf)
+                salvar_no_vetor_store(doc_id, texto_pdf, categoria_id)
         except Exception as e:
             print(f"⚠️ Erro ao indexar: {e}")
     
