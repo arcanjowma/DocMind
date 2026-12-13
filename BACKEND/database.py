@@ -116,7 +116,7 @@ async def init_db():
             await _ensure_conversation_columns(conn)
             await _ensure_document_columns(conn)
 
-    print("✅ Banco de dados inicializado e atualizado!")
+    print("✅ Banco de dados pronto!")
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
