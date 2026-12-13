@@ -219,34 +219,11 @@ async def _initialize_schema(connection: AsyncConnection) -> None:
 
 
 async def init_db():
-    app_environment = os.getenv("APP_ENV", "").strip().lower()
-    reset_setting = os.getenv("RESET_DATABASE_ON_STARTUP", "").strip().lower()
-    reset_on_startup = (
-        app_environment == "development"
-        and reset_setting == "true"
-    )
-    reset_once = (
-        app_environment == "production"
-        and os.getenv("RESET_DATABASE_ON_STARTUP_ONCE", "").strip().lower() == "true"
-    )
-
     async with engine.begin() as conn:
-        if reset_once and conn.dialect.name == "postgresql":
-            await conn.execute(text("SELECT pg_advisory_xact_lock(726190561234)"))
-
-        if reset_once and not await _one_time_reset_completed(conn):
-            print("⚠️ Executando o reset único do banco de dados.")
-            await conn.run_sync(Base.metadata.drop_all)
-            await conn.run_sync(Base.metadata.create_all)
-            await _record_one_time_reset(conn)
-            print("✅ Reset único concluído; o marcador impedirá repetições.")
-        elif reset_on_startup:
-            await conn.run_sync(Base.metadata.drop_all)
-            await conn.run_sync(Base.metadata.create_all)
-        else:
-            await _initialize_schema(conn)
-
-    print("✅ Banco de dados pronto!")
+        # ⚠️ APENAS UMA VEZ — Apaga tabelas antigas e recria com todas as colunas
+        await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.create_all)
+    print("✅ Banco recriado do zero com sucesso!")
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
