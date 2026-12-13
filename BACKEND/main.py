@@ -2,10 +2,13 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from fastapi.middleware.cors import CORSMiddleware
 from database import init_db
+import routers.conversas_models
 from routers import usuarios, documentos, categorias, chat
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
+from routers import conversas
+
 
 
 @asynccontextmanager
@@ -39,6 +42,7 @@ app.include_router(usuarios.router)
 app.include_router(documentos.router)
 app.include_router(categorias.router)
 app.include_router(chat.router)
+app.include_router(conversas.router)
 
 
 # 📂 Configurar pasta de arquivos estáticos

@@ -9,7 +9,7 @@ from sqlalchemy.orm import declarative_base
 from dotenv import load_dotenv
 import os
 from typing import AsyncGenerator
-from routers.conversas_models import Conversa, Mensagem
+
 
 
 load_dotenv()
