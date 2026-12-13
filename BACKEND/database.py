@@ -52,9 +52,22 @@ async def _ensure_document_columns(connection: AsyncConnection) -> None:
 
 
 async def init_db():
+    # Destructive reset requires both explicit development mode and opt-in.
+    reset_on_startup = (
+        os.getenv("APP_ENV", "").strip().lower() == "development"
+        and os.getenv("RESET_DATABASE_ON_STARTUP", "").strip().lower() == "true"
+    )
+
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await _ensure_document_columns(conn)
+        if reset_on_startup:
+            await conn.run_sync(Base.metadata.drop_all)
+            await conn.run_sync(Base.metadata.create_all)
+        else:
+            await conn.run_sync(Base.metadata.create_all)
+            await _ensure_document_columns(conn)
+
+    if reset_on_startup:
+        print("✅ Banco de dados recriado com sucesso!")
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
