@@ -14,8 +14,6 @@ from routers.conversas_models import Conversa, Mensagem
 
 load_dotenv()
 
-_DATABASE_RESET_MARKER_TABLE = "_docmind_one_time_reset_complete"
-
 # ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
 DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
 
@@ -190,40 +188,13 @@ async def _ensure_message_columns(connection: AsyncConnection) -> None:
     )
 
 
-async def _one_time_reset_completed(connection: AsyncConnection) -> bool:
-    table_names = await connection.run_sync(
-        lambda sync_connection: inspect(sync_connection).get_table_names()
-    )
-    return _DATABASE_RESET_MARKER_TABLE in table_names
-
-
-async def _record_one_time_reset(connection: AsyncConnection) -> None:
-    await connection.execute(
-        text(
-            f"CREATE TABLE {_DATABASE_RESET_MARKER_TABLE} "
-            "(id INTEGER PRIMARY KEY)"
-        )
-    )
-    await connection.execute(
-        text(
-            f"INSERT INTO {_DATABASE_RESET_MARKER_TABLE} (id) VALUES (1)"
-        )
-    )
-
-
-async def _initialize_schema(connection: AsyncConnection) -> None:
-    await connection.run_sync(Base.metadata.create_all)
-    await _ensure_conversation_columns(connection)
-    await _ensure_message_columns(connection)
-    await _ensure_document_columns(connection)
-
-
 async def init_db():
     async with engine.begin() as conn:
-        # ⚠️ APENAS UMA VEZ — Apaga tabelas antigas e recria com todas as colunas
-        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
-    print("✅ Banco recriado do zero com sucesso!")
+        await _ensure_conversation_columns(conn)
+        await _ensure_message_columns(conn)
+        await _ensure_document_columns(conn)
+    print("✅ Banco pronto! Tabelas verificadas.")
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
