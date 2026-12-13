@@ -51,6 +51,55 @@ async def _ensure_document_columns(connection: AsyncConnection) -> None:
             print(f"✅ Coluna '{column_name}' adicionada à tabela documentos.")
 
 
+async def _ensure_conversation_columns(connection: AsyncConnection) -> None:
+    if connection.dialect.name == "postgresql":
+        await connection.execute(
+            text(
+                "ALTER TABLE conversas "
+                "ADD COLUMN IF NOT EXISTS criada_em "
+                "TIMESTAMP WITH TIME ZONE DEFAULT NOW()"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE conversas "
+                "ADD COLUMN IF NOT EXISTS atualizada_em "
+                "TIMESTAMP WITH TIME ZONE"
+            )
+        )
+        return
+
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError(
+            f"Unsupported database dialect for conversation migration: "
+            f"{connection.dialect.name}"
+        )
+
+    columns = await connection.run_sync(
+        lambda sync_connection: {
+            column["name"]
+            for column in inspect(sync_connection).get_columns("conversas")
+        }
+    )
+    if "criada_em" not in columns:
+        await connection.execute(
+            text("ALTER TABLE conversas ADD COLUMN criada_em DATETIME")
+        )
+        await connection.execute(
+            text(
+                "UPDATE conversas SET criada_em = CURRENT_TIMESTAMP "
+                "WHERE criada_em IS NULL"
+            )
+        )
+        print("✅ Coluna 'criada_em' adicionada à tabela conversas.")
+
+    if "atualizada_em" not in columns:
+        await connection.execute(
+            text("ALTER TABLE conversas ADD COLUMN atualizada_em DATETIME")
+        )
+        print("✅ Coluna 'atualizada_em' adicionada à tabela conversas.")
+
+
 async def init_db():
     # Destructive reset requires both explicit development mode and opt-in.
     reset_on_startup = (
@@ -64,6 +113,7 @@ async def init_db():
             await conn.run_sync(Base.metadata.create_all)
         else:
             await conn.run_sync(Base.metadata.create_all)
+            await _ensure_conversation_columns(conn)
             await _ensure_document_columns(conn)
 
     print("✅ Banco de dados inicializado e atualizado!")
