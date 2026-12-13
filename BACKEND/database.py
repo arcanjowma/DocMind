@@ -15,7 +15,15 @@ load_dotenv()
 # ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
 DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
 
-engine = create_async_engine(DATABASE_URL, echo=False)
+engine = create_async_engine(
+    DATABASE_URL,
+    echo=False,
+    connect_args=(
+        {"ssl": "require"}
+        if DATABASE_URL.startswith("postgresql+asyncpg://")
+        else {}
+    ),
+)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 Base = declarative_base()
 
