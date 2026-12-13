@@ -14,6 +14,8 @@ from routers.conversas_models import Conversa, Mensagem
 
 load_dotenv()
 
+_DATABASE_RESET_MARKER_TABLE = "_docmind_one_time_reset_complete"
+
 # ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
 DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
 
@@ -188,22 +190,61 @@ async def _ensure_message_columns(connection: AsyncConnection) -> None:
     )
 
 
+async def _one_time_reset_completed(connection: AsyncConnection) -> bool:
+    table_names = await connection.run_sync(
+        lambda sync_connection: inspect(sync_connection).get_table_names()
+    )
+    return _DATABASE_RESET_MARKER_TABLE in table_names
+
+
+async def _record_one_time_reset(connection: AsyncConnection) -> None:
+    await connection.execute(
+        text(
+            f"CREATE TABLE {_DATABASE_RESET_MARKER_TABLE} "
+            "(id INTEGER PRIMARY KEY)"
+        )
+    )
+    await connection.execute(
+        text(
+            f"INSERT INTO {_DATABASE_RESET_MARKER_TABLE} (id) VALUES (1)"
+        )
+    )
+
+
+async def _initialize_schema(connection: AsyncConnection) -> None:
+    await connection.run_sync(Base.metadata.create_all)
+    await _ensure_conversation_columns(connection)
+    await _ensure_message_columns(connection)
+    await _ensure_document_columns(connection)
+
+
 async def init_db():
-    # Destructive reset requires both explicit development mode and opt-in.
+    app_environment = os.getenv("APP_ENV", "").strip().lower()
+    reset_setting = os.getenv("RESET_DATABASE_ON_STARTUP", "").strip().lower()
     reset_on_startup = (
-        os.getenv("APP_ENV", "").strip().lower() == "development"
-        and os.getenv("RESET_DATABASE_ON_STARTUP", "").strip().lower() == "true"
+        app_environment == "development"
+        and reset_setting == "true"
+    )
+    reset_once = (
+        app_environment == "production"
+        and os.getenv("RESET_DATABASE_ON_STARTUP_ONCE", "").strip().lower() == "true"
     )
 
     async with engine.begin() as conn:
-        if reset_on_startup:
+        if reset_once and conn.dialect.name == "postgresql":
+            await conn.execute(text("SELECT pg_advisory_xact_lock(726190561234)"))
+
+        if reset_once and not await _one_time_reset_completed(conn):
+            print("⚠️ Executando o reset único do banco de dados.")
+            await conn.run_sync(Base.metadata.drop_all)
+            await conn.run_sync(Base.metadata.create_all)
+            await _record_one_time_reset(conn)
+            print("✅ Reset único concluído; o marcador impedirá repetições.")
+        elif reset_on_startup:
             await conn.run_sync(Base.metadata.drop_all)
             await conn.run_sync(Base.metadata.create_all)
         else:
-            await conn.run_sync(Base.metadata.create_all)
-            await _ensure_conversation_columns(conn)
-            await _ensure_message_columns(conn)
-            await _ensure_document_columns(conn)
+            await _initialize_schema(conn)
 
     print("✅ Banco de dados pronto!")
 
