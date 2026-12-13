@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import declarative_base
+from base import Base
 from dotenv import load_dotenv
 import os
 from typing import AsyncGenerator
@@ -26,7 +26,6 @@ if DATABASE_URL.startswith("postgresql+asyncpg://"):
 else:
     engine = create_async_engine(DATABASE_URL, echo=False)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
-Base = declarative_base()
 
 
 async def _ensure_document_columns(connection: AsyncConnection) -> None:

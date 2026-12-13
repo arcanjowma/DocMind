@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-from database import Base
+from base import Base
 
 
 class Usuario(Base):
@@ -58,29 +58,6 @@ class ParteDocumento(Base):
     indice = Column(Integer)
     documento = relationship("Documento")
 
-
-class Conversa(Base):
-    __tablename__ = "conversas"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    titulo = Column(String(255), default="Nova Conversa")
-    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
-    data_criacao = Column(DateTime, default=datetime.utcnow)
-    
-    usuario = relationship("Usuario", back_populates="conversas")
-    mensagens = relationship("Mensagem", back_populates="conversa", cascade="all, delete-orphan")
-
-class Mensagem(Base):
-    __tablename__ = "mensagens"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    conversa_id = Column(Integer, ForeignKey("conversas.id"), nullable=False)
-    pergunta = Column(Text, nullable=False)
-    resposta = Column(Text, nullable=False)
-    documentos_referenciados = Column(Text)
-    data = Column(DateTime, default=datetime.utcnow)
-    
-    conversa = relationship("Conversa", back_populates="mensagens")
 
 class Categoria(Base):
     __tablename__ = "categorias"

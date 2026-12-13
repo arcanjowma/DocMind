@@ -1,7 +1,8 @@
+# conversas_models.py
 from sqlalchemy import Column, Integer, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
-from database import Base
+from base import Base  # ✅ Agora importamos do base.py, NÃO do database!
 
 
 class Conversa(Base):
@@ -13,6 +14,7 @@ class Conversa(Base):
     criada_em = Column(DateTime(timezone=True), server_default=func.now())
     atualizada_em = Column(DateTime(timezone=True), onupdate=func.now())
     
+    usuario = relationship("Usuario", back_populates="conversas")
     mensagens = relationship("Mensagem", back_populates="conversa", cascade="all, delete-orphan")
 
 
@@ -21,7 +23,7 @@ class Mensagem(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     conversa_id = Column(Integer, ForeignKey("conversas.id", ondelete="CASCADE"), nullable=False)
-    remetente = Column(Text, nullable=False)  # "usuario" ou "assistente"
+    remetente = Column(Text, nullable=False)
     conteudo = Column(Text, nullable=False)
     documento_id = Column(Integer, ForeignKey("documentos.id"), nullable=True)
     enviada_em = Column(DateTime(timezone=True), server_default=func.now())
