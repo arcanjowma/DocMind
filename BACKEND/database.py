@@ -66,8 +66,7 @@ async def init_db():
             await conn.run_sync(Base.metadata.create_all)
             await _ensure_document_columns(conn)
 
-    if reset_on_startup:
-        print("✅ Banco de dados recriado com sucesso!")
+    print("✅ Banco de dados inicializado e atualizado!")
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
