@@ -419,3 +419,144 @@ body {
         padding: 16px;
     }
 }
+
+/* Layout da página de chat */
+.chat-container {
+    display: flex;
+    gap: 20px;
+    height: calc(100vh - 100px);
+    padding: 20px;
+}
+
+.chat-container .barra-lateral {
+    width: 300px;
+    min-width: 280px;
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.chat-container .btn-nova-conversa {
+    background: #6366f1;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.chat-container .lista-conversas {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.chat-container .item-conversa {
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.chat-container .item-conversa:hover {
+    background: #f1f5f9;
+}
+
+.chat-container .item-conversa.ativa {
+    border-color: #6366f1;
+    background: #eef2ff;
+}
+
+.chat-container .chat-principal {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 0;
+}
+
+.chat-container .caixa-mensagens {
+    flex: 1;
+    min-height: 0;
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    overflow-y: auto;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.chat-container .mensagem-vazia {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6b7280;
+}
+
+.chat-container .mensagem-vazia span {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.chat-container .entrada-mensagem {
+    display: flex;
+    gap: 10px;
+}
+
+.chat-container .entrada-mensagem input {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    border: 2px solid #e5e7eb;
+    font-size: 15px;
+}
+
+.chat-container .entrada-mensagem button {
+    padding: 14px 24px;
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.chat-container .entrada-mensagem button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .chat-container {
+        flex-direction: column;
+        height: auto;
+        min-height: calc(100vh - 100px);
+        padding: 12px;
+    }
+
+    .chat-container .barra-lateral {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .chat-container .lista-conversas {
+        max-height: 140px;
+    }
+
+    .chat-container .chat-principal {
+        min-height: 60vh;
+    }
+
+    .chat-container .caixa-mensagens {
+        min-height: 240px;
+    }
+}

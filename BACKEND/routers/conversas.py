@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 from datetime import datetime
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from database import get_db
 from routers.usuarios import Usuario
@@ -21,6 +21,7 @@ class ConversaCreate(BaseModel):
 
 class MensagemCreate(BaseModel):
     conteudo: str
+    remetente: Literal["usuario", "assistente"] = "usuario"
     documento_id: Optional[int] = None
 
 
@@ -125,7 +126,7 @@ async def salvar_mensagem(
     
     mensagem = Mensagem(
         conversa_id=conversa_id,
-        remetente="usuario",
+        remetente=dados.remetente,
         conteudo=dados.conteudo,
         documento_id=dados.documento_id
     )

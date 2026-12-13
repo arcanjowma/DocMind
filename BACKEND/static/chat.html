@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Conversar com IA — DocMind</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -69,18 +70,6 @@
             border: 2px solid #e5e7eb;
             border-radius: 8px;
             font-size: 15px;
-        }
-
-        .chat-mensagens {
-            flex: 1;
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-            min-height: 400px;
-            max-height: 500px;
-            overflow-y: auto;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
         }
 
         .mensagem {
@@ -159,6 +148,15 @@
             color: #6b7280;
         }
 
+        .filtros {
+            display: grid;
+            gap: 12px;
+        }
+
+        .filtros .seletor-arquivo {
+            margin-bottom: 0;
+        }
+
         /* 📱 Ajustes para Celular */
         @media (max-width: 768px) {
             body {
@@ -186,63 +184,59 @@
                 font-size: 16px;
                 padding: 10px;
             }
+
         }
     </style>
 </head>
 <body>
-    <div class="cabecalho">
-        <a href="index.html" class="voltar"><i class="fas fa-arrow-left"></i> Voltar</a>
-        <h2><i class="fas fa-robot"></i> Conversar com IA</h2>
-    </div>
-
-    <div class="container">
-        <!-- Seletor de Categoria -->
-        <div class="seletor-arquivo">
-            <label for="categoria-filtro">📂 Filtrar por Categoria:</label>
-            <select id="categoria-filtro">
-                <option value="">Todas as categorias</option>
-                <!-- Carregado via JavaScript -->
-            </select>
-        </div>
-
-        <div class="seletor-arquivo">
-            <label for="busca-documento">🔍 Buscar documento:</label>
-            <input type="text" id="busca-documento" placeholder="Digite uma palavra-chave..." oninput="filtrarDocumentos()">
-        </div>
-
-        <!-- Resultados da Busca Inteligente -->
-        <div id="resultados-busca" style="display:none;margin:15px 0;padding:15px;background:rgba(255,255,255,0.95);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
-            <h4 style="color:#667eea;margin-bottom:10px;">🔍 Resultados da busca</h4>
-            <div id="lista-resultados-busca">
-                <!-- Resultados aparecem aqui -->
+    <div class="chat-container">
+        <aside class="barra-lateral">
+            <h3>💬 Minhas Conversas</h3>
+            <button type="button" onclick="criarConversaNova()" class="btn-nova-conversa">+ Nova Conversa</button>
+            <div id="lista-conversas" class="lista-conversas">
+                <div class="carregando">Carregando...</div>
             </div>
-        </div>
+        </aside>
 
-        <!-- Seletor de Documento -->
-        <div class="seletor-arquivo">
-            <label for="doc-selecionado">📄 Sobre qual documento você quer perguntar?</label>
-            <select id="doc-selecionado">
-                <option value="">📄 Perguntar em geral (sem documento específico)</option>
-                <!-- Carregado via JavaScript -->
-            </select>
-        </div>
+        <main class="chat-principal">
+            <div class="filtros">
+                <div class="seletor-arquivo">
+                    <label for="categoria-filtro">📂 Filtrar por Categoria:</label>
+                    <select id="categoria-filtro">
+                        <option value="">Todas as categorias</option>
+                    </select>
+                </div>
 
-        <!-- Área de Mensagens -->
-        <div class="chat-mensagens" id="chat-mensagens">
-            <div class="vazio" id="mensagem-inicial">
-                <i class="fas fa-comments"></i>
-                <h3>Pergunte sobre seus documentos</h3>
-                <p>Selecione um arquivo acima ou faça uma pergunta geral</p>
+                <div class="seletor-arquivo">
+                    <label for="busca-documento">🔍 Buscar documento:</label>
+                    <input type="text" id="busca-documento" placeholder="Digite uma palavra-chave..." oninput="filtrarDocumentos()">
+                </div>
+
+                <div id="resultados-busca" style="display:none;margin:15px 0;padding:15px;background:rgba(255,255,255,0.95);border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.1);">
+                    <h4 style="color:#667eea;margin-bottom:10px;">🔍 Resultados da busca</h4>
+                    <div id="lista-resultados-busca"></div>
+                </div>
+
+                <div class="seletor-arquivo">
+                    <label for="doc-selecionado">📄 Sobre qual documento você quer perguntar?</label>
+                    <select id="doc-selecionado">
+                        <option value="">📄 Perguntar em geral (sem documento específico)</option>
+                    </select>
+                </div>
             </div>
-        </div>
 
-        <!-- Entrada de Pergunta -->
-        <div class="entrada">
-            <textarea id="pergunta" placeholder="Digite sua pergunta aqui..." rows="2"></textarea>
-            <button type="button" class="btn-enviar" id="btn-enviar">
-                <i class="fas fa-paper-plane"></i> Enviar
-            </button>
-        </div>
+            <div id="caixa-mensagens" class="caixa-mensagens">
+                <div class="mensagem-vazia" id="mensagem-inicial">
+                    <span>💬</span>
+                    <p>Selecione uma conversa ou comece uma nova abaixo</p>
+                </div>
+            </div>
+
+            <div class="entrada-mensagem">
+                <input type="text" id="pergunta" placeholder="Digite sua pergunta aqui..." />
+                <button type="button" id="btn-enviar" onclick="enviarMensagem()">Enviar</button>
+            </div>
+        </main>
     </div>
 
     <script>
@@ -251,6 +245,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
         const API_URL = "https://docmind-m1o4.onrender.com";
         let historico = [];
+        let conversaAtualId = null;
 
         function getToken() {
             const token = localStorage.getItem("docmind_token");
@@ -260,6 +255,215 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 return null;
             }
             return token;
+        }
+
+        function exibirEstadoChat(texto) {
+            const caixa = document.getElementById("caixa-mensagens");
+            const estado = document.createElement("div");
+            const mensagem = document.createElement("p");
+            estado.className = "mensagem-vazia";
+            mensagem.textContent = texto;
+            estado.appendChild(mensagem);
+            caixa.replaceChildren(estado);
+        }
+
+        function exibirMensagens(mensagens) {
+            const caixa = document.getElementById("caixa-mensagens");
+            caixa.replaceChildren();
+
+            if (mensagens.length === 0) {
+                exibirEstadoChat("Esta conversa ainda não tem mensagens.");
+                return;
+            }
+
+            mensagens.forEach(mensagem => {
+                const ehUsuario = mensagem.remetente === "usuario";
+                const item = document.createElement("div");
+                const autor = document.createElement("strong");
+                const conteudo = document.createElement("p");
+
+                item.className = `mensagem ${ehUsuario ? "usuario" : "ia"}`;
+                autor.textContent = ehUsuario ? "Você:" : "🤖 IA:";
+                conteudo.textContent = mensagem.conteudo;
+                conteudo.style.whiteSpace = "pre-wrap";
+                item.append(autor, conteudo);
+
+                if (mensagem.documento_id) {
+                    const origem = document.createElement("div");
+                    origem.className = "origem";
+                    origem.textContent = `Documento #${mensagem.documento_id}`;
+                    item.appendChild(origem);
+                }
+
+                caixa.appendChild(item);
+            });
+
+            caixa.scrollTop = caixa.scrollHeight;
+        }
+
+        function adicionarMensagemNaTela(remetente, texto, origem = null) {
+            const caixa = document.getElementById("caixa-mensagens");
+            caixa.querySelector(".mensagem-vazia")?.remove();
+
+            const ehUsuario = remetente === "Você";
+            const item = document.createElement("div");
+            const autor = document.createElement("strong");
+            const conteudo = document.createElement("p");
+
+            item.className = `mensagem ${ehUsuario ? "usuario" : "ia"}`;
+            autor.textContent = ehUsuario ? "Você:" : `${remetente}:`;
+            conteudo.textContent = texto;
+            conteudo.style.whiteSpace = "pre-wrap";
+            item.append(autor, conteudo);
+
+            if (origem) {
+                const fonte = document.createElement("div");
+                fonte.className = "origem";
+                fonte.textContent = `📄 Fonte: ${origem}`;
+                item.appendChild(fonte);
+            }
+
+            caixa.appendChild(item);
+            caixa.scrollTop = caixa.scrollHeight;
+            return item;
+        }
+
+        async function salvarMensagemNaConversa(conversaId, token, conteudo, remetente, documentoId = null) {
+            const resposta = await fetch(`${API_URL}/conversas/${conversaId}/mensagens`, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    conteudo,
+                    remetente,
+                    documento_id: documentoId
+                })
+            });
+
+            if (!resposta.ok) {
+                throw new Error(`Erro ao salvar mensagem (${resposta.status}).`);
+            }
+        }
+
+        async function carregarConversas(conversaParaAbrir = conversaAtualId) {
+            const lista = document.getElementById("lista-conversas");
+            const token = getToken();
+            if (!token) {
+                lista.textContent = "Faça login para ver seu histórico.";
+                return;
+            }
+
+            lista.innerHTML = "<p class='carregando'>Carregando...</p>";
+
+            try {
+                const resposta = await fetch(`${API_URL}/conversas/`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao carregar conversas: ${resposta.status}`);
+                }
+
+                const conversas = await resposta.json();
+                if (!Array.isArray(conversas)) {
+                    throw new Error("Resposta inválida ao carregar conversas.");
+                }
+
+                lista.replaceChildren();
+                if (conversas.length === 0) {
+                    const vazio = document.createElement("p");
+                    vazio.className = "carregando";
+                    vazio.textContent = "Nenhuma conversa ainda.";
+                    lista.appendChild(vazio);
+                    conversaAtualId = null;
+                    exibirEstadoChat("Selecione uma conversa ou comece uma nova abaixo.");
+                    return;
+                }
+
+                conversas.forEach(conversa => {
+                    const item = document.createElement("div");
+                    const titulo = document.createElement("strong");
+                    const data = document.createElement("small");
+                    const dataCriacao = new Date(conversa.criada_em);
+
+                    item.className = "item-conversa";
+                    item.id = `conv-${conversa.id}`;
+                    titulo.textContent = conversa.titulo || "Nova Conversa";
+                    data.textContent = Number.isNaN(dataCriacao.getTime())
+                        ? ""
+                        : dataCriacao.toLocaleDateString("pt-BR");
+                    item.append(titulo, data);
+                    item.addEventListener("click", () => abrirConversa(conversa.id));
+                    lista.appendChild(item);
+                });
+
+                const conversaSelecionada = conversas.find(
+                    conversa => conversa.id === conversaParaAbrir
+                ) || conversas[0];
+                await abrirConversa(conversaSelecionada.id);
+            } catch (erro) {
+                console.error("Não foi possível carregar o histórico:", erro);
+                lista.textContent = `Erro ao carregar conversas: ${erro.message}`;
+            }
+        }
+
+        async function abrirConversa(id) {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                const resposta = await fetch(`${API_URL}/conversas/${id}/mensagens`, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao carregar mensagens: ${resposta.status}`);
+                }
+
+                const mensagens = await resposta.json();
+                if (!Array.isArray(mensagens)) {
+                    throw new Error("Resposta inválida ao carregar mensagens.");
+                }
+
+                conversaAtualId = id;
+                document.querySelectorAll("#lista-conversas .item-conversa")
+                    .forEach(item => item.classList.toggle("ativa", item.id === `conv-${id}`));
+                exibirMensagens(mensagens);
+            } catch (erro) {
+                console.error("Não foi possível abrir a conversa:", erro);
+                exibirEstadoChat(`Erro ao abrir conversa: ${erro.message}`);
+            }
+        }
+
+        async function criarConversaNova() {
+            const token = getToken();
+            if (!token) return;
+
+            try {
+                const resposta = await fetch(`${API_URL}/conversas/nova`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ titulo: "Nova Conversa" })
+                });
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao criar conversa: ${resposta.status}`);
+                }
+
+                const novaConversa = await resposta.json();
+                if (!novaConversa || novaConversa.id == null) {
+                    throw new Error("Resposta inválida ao criar conversa.");
+                }
+
+                document.getElementById("pergunta").value = "";
+                await carregarConversas(novaConversa.id);
+                document.getElementById("pergunta").focus();
+            } catch (erro) {
+                console.error("Não foi possível criar a conversa:", erro);
+                exibirEstadoChat(`Erro ao criar conversa: ${erro.message}`);
+            }
         }
 
         async function carregarCategorias(token) {
@@ -368,10 +572,10 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         }
 
         // ✅ Enviar pergunta para a IA
-        async function enviarPergunta() {
+        async function enviarMensagem() {
             const perguntaEl = document.getElementById("pergunta");
             const docEl = document.getElementById("doc-selecionado");
-            const mensagensEl = document.getElementById("chat-mensagens");
+            const mensagensEl = document.getElementById("caixa-mensagens");
             const btnEnviar = document.getElementById("btn-enviar");
 
             if (!perguntaEl || !docEl || !mensagensEl || !btnEnviar) {
@@ -380,52 +584,46 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 alert("⚠️ Elementos da página não encontrados. Verifique os IDs no HTML.");
                 return;
             }
+            if (btnEnviar.disabled) return;
 
             const pergunta = perguntaEl.value.trim();
             const docId = docEl.value;
-            const token = getToken();
-            if (!token) return;
-
-            if (docId) {
-                fetch(`${API_URL}/documentos/${docId}/acessar`, {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json"
-                    }
-                }).catch(erro => console.log("Não foi possível registrar acesso:", erro));
-            }
-
-            if (!pergunta) {
-                alert("Digite uma pergunta!");
+            if (!pergunta) return;
+            if (!conversaAtualId) {
+                alert("Selecione ou crie uma conversa primeiro!");
                 return;
             }
 
-            // Limpa mensagem inicial
-            document.getElementById("mensagem-inicial")?.remove();
+            const token = getToken();
+            if (!token) return;
+            const conversaId = conversaAtualId;
+            const documentoId = docId ? Number.parseInt(docId, 10) : null;
 
-            // Adiciona pergunta do usuário
-            mensagensEl.innerHTML += `
-                <div class="mensagem usuario">
-                    <strong>Você:</strong>
-                    <p>${pergunta.replace(/</g, "&lt;")}</p>
-                </div>
-            `;
-
-            perguntaEl.value = "";
             btnEnviar.disabled = true;
-
-            // Indicador de digitação
-            const idTemp = "msg-" + Date.now();
-            mensagensEl.innerHTML += `
-                <div class="mensagem ia" id="${idTemp}">
-                    <strong>🤖 IA:</strong>
-                    <p class="carregando">Pensando...</p>
-                </div>
-            `;
-            mensagensEl.scrollTop = mensagensEl.scrollHeight;
+            const mensagemUsuario = adicionarMensagemNaTela("Você", pergunta);
+            let mensagemUsuarioSalva = false;
 
             try {
+                await salvarMensagemNaConversa(
+                    conversaId,
+                    token,
+                    pergunta,
+                    "usuario",
+                    documentoId
+                );
+                mensagemUsuarioSalva = true;
+                perguntaEl.value = "";
+
+                if (documentoId) {
+                    fetch(`${API_URL}/documentos/${documentoId}/acessar`, {
+                        method: "POST",
+                        headers: {
+                            "Authorization": `Bearer ${token}`,
+                            "Content-Type": "application/json"
+                        }
+                    }).catch(erro => console.log("Não foi possível registrar acesso:", erro));
+                }
+
                 const resposta = await fetch(`${API_URL}/chat/perguntar`, {
                     method: "POST",
                     headers: {
@@ -438,42 +636,57 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                     })
                 });
 
-                const elementoTemp = document.getElementById(idTemp);
-                
-                if (resposta.ok) {
-                    const dados = await resposta.json();
-                    elementoTemp.innerHTML = `
-                        <strong>🤖 IA:</strong>
-                        <p>${dados.resposta.replace(/\n/g, "<br>")}</p>
-                        ${dados.origem ? `<div class="origem">📄 Fonte: ${dados.origem}</div>` : ''}
-                    `;
-                } else {
-                    throw new Error("Erro na resposta");
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao consultar a IA (${resposta.status}).`);
                 }
 
+                const dados = await resposta.json();
+                if (typeof dados.resposta !== "string") {
+                    throw new Error("A resposta da IA está em formato inválido.");
+                }
+
+                try {
+                    await salvarMensagemNaConversa(
+                        conversaId,
+                        token,
+                        dados.resposta,
+                        "assistente"
+                    );
+                } catch (erroSalvarResposta) {
+                    console.error("Não foi possível salvar a resposta da IA:", erroSalvarResposta);
+                    if (conversaAtualId === conversaId) {
+                        adicionarMensagemNaTela("IA", dados.resposta, dados.origem);
+                        adicionarMensagemNaTela(
+                            "Sistema",
+                            "A resposta foi gerada, mas não foi possível salvá-la no histórico."
+                        );
+                    }
+                    return;
+                }
+
+                if (conversaAtualId === conversaId) {
+                    adicionarMensagemNaTela("IA", dados.resposta, dados.origem);
+                }
             } catch (erro) {
-                const elementoTemp = document.getElementById(idTemp);
-                elementoTemp.innerHTML = `
-                    <strong>🤖 IA:</strong>
-                    <p>⚠️ Desculpe, ocorreu um erro ao processar sua pergunta.</p>
-                    <p style="font-size:12px;color:#666;">Detalhe: ${erro.message}</p>
-                `;
+                console.error("Erro ao enviar mensagem:", erro);
+                if (!mensagemUsuarioSalva) {
+                    if (!perguntaEl.value) perguntaEl.value = pergunta;
+                    mensagemUsuario.remove();
+                }
+                if (conversaAtualId === conversaId) {
+                    adicionarMensagemNaTela("Sistema", erro.message);
+                }
             } finally {
                 btnEnviar.disabled = false;
                 mensagensEl.scrollTop = mensagensEl.scrollHeight;
             }
         }
 
-        document.getElementById("btn-enviar").addEventListener("click", event => {
-            event.preventDefault();
-            enviarPergunta();
-        });
-
         // ✅ Permitir enviar com Enter
         document.getElementById("pergunta").addEventListener("keydown", function(e) {
             if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                enviarPergunta();
+                enviarMensagem();
             }
         });
 
@@ -515,6 +728,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
             await carregarCategorias(token);
             await carregarDocumentos();
+            await carregarConversas();
 
             const selectCategoria = document.getElementById("categoria-filtro");
 if (selectCategoria) {
@@ -590,10 +804,11 @@ function exibirResultadosBusca(dados) {
 
 function selecionarDocumentoBusca(docId) {
     const select = document.getElementById("doc-selecionado");
+    const pergunta = document.getElementById("pergunta");
     if (select) {
         select.value = docId;
-        window.scrollTo({ top: document.querySelector("textarea").offsetTop - 20, behavior: "smooth" });
-        document.querySelector("textarea").focus();
+        window.scrollTo({ top: pergunta.offsetTop - 20, behavior: "smooth" });
+        pergunta.focus();
     }
 }
        
