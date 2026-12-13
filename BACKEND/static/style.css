@@ -3,22 +3,40 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Segoe UI', 'Inter', Roboto, sans-serif;
 }
 
 :root {
-    --primaria: #2D50E6;
-    --secundaria: #34D399;
+    --primaria: #5B21B6;
+    --secundaria: #7C3AED;
+    --destaque: #8B5CF6;
     --fundo: #F8FAFC;
-    --texto: #1E293B;
-    --cinza: #94A3B8;
+    --fundo-card: #FFFFFF;
+    --texto: #1F2937;
+    --texto-claro: #6B7280;
+    --cinza: var(--texto-claro);
+    --borda: #E5E7EB;
+    --sucesso: #10B981;
+    --aviso: #F59E0B;
+    --erro: #EF4444;
     --sombra: 0 2px 8px rgba(0,0,0,0.08);
+    --sombra-hover: 0 4px 16px rgba(91, 33, 182, 0.15);
+    --raio: 12px;
+    --raio-pequeno: 8px;
 }
 
 body {
-    background: var(--fundo);
-    color: var(--texto);
+    font-family: 'Segoe UI', 'Inter', Roboto, sans-serif;
+    background:
+        linear-gradient(
+            rgba(248, 250, 252, 0.96),
+            rgba(241, 245, 249, 0.92)
+        ),
+        url('../assets/images/bg-docmind-7.jpg') center top / cover no-repeat fixed;
     min-height: 100vh;
+    color: var(--texto);
+    margin: 0;
+    padding: 0;
 }
 
 /* Tela de Login */
@@ -56,10 +74,17 @@ body {
 }
 
 .card {
-    background: white;
+    background: var(--fundo-card);
     padding: 32px;
-    border-radius: 16px;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+    border: 1px solid var(--borda);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-hover);
 }
 
 .card h2 {
@@ -441,7 +466,7 @@ body {
 }
 
 .chat-container .btn-nova-conversa {
-    background: #6366f1;
+    background: linear-gradient(135deg, var(--primaria) 0%, var(--secundaria) 100%);
     color: white;
     border: none;
     padding: 10px;
@@ -471,8 +496,8 @@ body {
 }
 
 .chat-container .item-conversa.ativa {
-    border-color: #6366f1;
-    background: #eef2ff;
+    border-color: var(--secundaria);
+    background: #f5f3ff;
 }
 
 .chat-container .chat-principal {
@@ -522,7 +547,7 @@ body {
 
 .chat-container .entrada-mensagem button {
     padding: 14px 24px;
-    background: #6366f1;
+    background: linear-gradient(135deg, var(--primaria) 0%, var(--secundaria) 100%);
     color: white;
     border: none;
     border-radius: 8px;
@@ -558,5 +583,137 @@ body {
 
     .chat-container .caixa-mensagens {
         min-height: 240px;
+    }
+}
+
+button,
+.btn {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 24px;
+    border-radius: var(--raio-pequeno);
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-primario {
+    background: linear-gradient(135deg, var(--primaria) 0%, var(--secundaria) 100%);
+    color: white;
+    box-shadow: 0 2px 6px rgba(91, 33, 182, 0.3);
+}
+
+.btn-primario:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(91, 33, 182, 0.4);
+}
+
+.btn-secundario {
+    background: white;
+    color: var(--primaria);
+    border: 2px solid var(--primaria);
+}
+
+.btn-secundario:hover {
+    background: var(--primaria);
+    color: white;
+}
+
+.btn-sucesso {
+    background: var(--sucesso);
+    color: white;
+}
+
+.botao-inicial {
+    width: 100%;
+    max-width: 400px;
+    margin: 10px 0;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: white;
+    color: var(--primaria);
+    border: 2px solid var(--borda);
+    border-radius: var(--raio);
+    font-size: 16px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.botao-inicial:hover {
+    border-color: var(--secundaria);
+    background: var(--fundo);
+    transform: scale(1.02);
+    box-shadow: var(--sombra-hover);
+}
+
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 12px 16px;
+    border: 2px solid var(--borda);
+    border-radius: var(--raio-pequeno);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    background: white;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--secundaria);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+.botao-voltar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    margin: 16px 0 16px 20px;
+    padding: 8px 16px;
+    background: white;
+    color: var(--primaria);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-pequeno);
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.botao-voltar:hover {
+    background: var(--fundo);
+    border-color: var(--primaria);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.tela {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+@media (max-width: 768px) {
+    .botao-inicial {
+        padding: 16px 24px;
+        font-size: 15px;
+    }
+
+    button,
+    .btn {
+        padding: 10px 18px;
     }
 }
