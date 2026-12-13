@@ -28,10 +28,14 @@ class Mensagem(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     conversa_id = Column(Integer, ForeignKey("conversas.id", ondelete="CASCADE"), nullable=False)
-    remetente = Column(Text, nullable=False)
+    remetente = Column(Text, nullable=False, default="usuario")
     conteudo = Column(Text, nullable=False)
     documento_id = Column(Integer, ForeignKey("documentos.id"), nullable=True)
-    enviada_em = Column(DateTime(timezone=True), server_default=func.now())
+    enviada_em = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+    )
     
     conversa = relationship("Conversa", back_populates="mensagens")
 

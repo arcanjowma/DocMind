@@ -100,6 +100,94 @@ async def _ensure_conversation_columns(connection: AsyncConnection) -> None:
         print("✅ Coluna 'atualizada_em' adicionada à tabela conversas.")
 
 
+async def _ensure_message_columns(connection: AsyncConnection) -> None:
+    if connection.dialect.name == "postgresql":
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens "
+                "ADD COLUMN IF NOT EXISTS remetente VARCHAR"
+            )
+        )
+        await connection.execute(
+            text(
+                "UPDATE mensagens SET remetente = 'usuario' "
+                "WHERE remetente IS NULL"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens "
+                "ALTER COLUMN remetente SET DEFAULT 'usuario'"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens "
+                "ALTER COLUMN remetente SET NOT NULL"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens "
+                "ADD COLUMN IF NOT EXISTS enviada_em "
+                "TIMESTAMP WITH TIME ZONE DEFAULT NOW()"
+            )
+        )
+        await connection.execute(
+            text(
+                "UPDATE mensagens SET enviada_em = NOW() "
+                "WHERE enviada_em IS NULL"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens "
+                "ALTER COLUMN enviada_em SET DEFAULT NOW()"
+            )
+        )
+        return
+
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError(
+            f"Unsupported database dialect for message migration: "
+            f"{connection.dialect.name}"
+        )
+
+    columns = await connection.run_sync(
+        lambda sync_connection: {
+            column["name"]
+            for column in inspect(sync_connection).get_columns("mensagens")
+        }
+    )
+    if "remetente" not in columns:
+        await connection.execute(
+            text(
+                "ALTER TABLE mensagens ADD COLUMN "
+                "remetente VARCHAR NOT NULL DEFAULT 'usuario'"
+            )
+        )
+        print("✅ Coluna 'remetente' adicionada à tabela mensagens.")
+    else:
+        await connection.execute(
+            text(
+                "UPDATE mensagens SET remetente = 'usuario' "
+                "WHERE remetente IS NULL"
+            )
+        )
+
+    if "enviada_em" not in columns:
+        await connection.execute(
+            text("ALTER TABLE mensagens ADD COLUMN enviada_em DATETIME")
+        )
+        print("✅ Coluna 'enviada_em' adicionada à tabela mensagens.")
+    await connection.execute(
+        text(
+            "UPDATE mensagens SET enviada_em = CURRENT_TIMESTAMP "
+            "WHERE enviada_em IS NULL"
+        )
+    )
+
+
 async def init_db():
     # Destructive reset requires both explicit development mode and opt-in.
     reset_on_startup = (
@@ -114,6 +202,7 @@ async def init_db():
         else:
             await conn.run_sync(Base.metadata.create_all)
             await _ensure_conversation_columns(conn)
+            await _ensure_message_columns(conn)
             await _ensure_document_columns(conn)
 
     print("✅ Banco de dados pronto!")
