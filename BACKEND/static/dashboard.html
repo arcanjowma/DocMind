@@ -288,6 +288,7 @@
         </div>
     </div>
 
+    <script src="js/auth.js"></script>
     <script>
         const API_URL = "https://docmind-m1o4.onrender.com";
         const token = localStorage.getItem("docmind_token");
@@ -298,9 +299,8 @@
 
         async function carregarDashboard() {
             try {
-                const res = await fetch(`${API_URL}/documentos/dashboard/resumo`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                const res = await requisicaoProtegida(`${API_URL}/documentos/dashboard/resumo`);
+                if (!res) return;
 
                 if (res.ok) {
                     const dados = await res.json();

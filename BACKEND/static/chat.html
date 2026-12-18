@@ -242,6 +242,7 @@
         </main>
     </div>
 
+    <script src="js/auth.js"></script>
     <script>
 let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
@@ -249,16 +250,6 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         const API_URL = "https://docmind-m1o4.onrender.com";
         let historico = [];
         let conversaAtualId = null;
-
-        function getToken() {
-            const token = localStorage.getItem("docmind_token");
-            if (!token) {
-                alert("🔐 Faça login primeiro!");
-                window.location.href = "index.html";
-                return null;
-            }
-            return token;
-        }
 
         function exibirEstadoChat(texto) {
             const caixa = document.getElementById("caixa-mensagens");
@@ -331,13 +322,10 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             return item;
         }
 
-        async function salvarMensagemNaConversa(conversaId, token, conteudo, remetente, documentoId = null) {
-            const resposta = await fetch(`${API_URL}/conversas/${conversaId}/mensagens`, {
+        async function salvarMensagemNaConversa(conversaId, conteudo, remetente, documentoId = null) {
+            const resposta = await requisicaoProtegida(`${API_URL}/conversas/${conversaId}/mensagens`, {
                 method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                },
+                headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     conteudo,
                     remetente,
@@ -345,25 +333,20 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 })
             });
 
+            if (!resposta) return false;
             if (!resposta.ok) {
                 throw new Error(`Erro ao salvar mensagem (${resposta.status}).`);
             }
+            return true;
         }
 
         async function carregarConversas(conversaParaAbrir = conversaAtualId) {
             const lista = document.getElementById("lista-conversas");
-            const token = getToken();
-            if (!token) {
-                lista.textContent = "Faça login para ver seu histórico.";
-                return;
-            }
-
             lista.innerHTML = "<p class='carregando'>Carregando...</p>";
 
             try {
-                const resposta = await fetch(`${API_URL}/conversas/`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                const resposta = await requisicaoProtegida(`${API_URL}/conversas/`);
+                if (!resposta) return;
                 if (!resposta.ok) {
                     throw new Error(`Erro ao carregar conversas: ${resposta.status}`);
                 }
@@ -412,13 +395,9 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         }
 
         async function abrirConversa(id) {
-            const token = getToken();
-            if (!token) return;
-
             try {
-                const resposta = await fetch(`${API_URL}/conversas/${id}/mensagens`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                const resposta = await requisicaoProtegida(`${API_URL}/conversas/${id}/mensagens`);
+                if (!resposta) return;
                 if (!resposta.ok) {
                     throw new Error(`Erro ao carregar mensagens: ${resposta.status}`);
                 }
@@ -439,18 +418,13 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         }
 
         async function criarConversaNova() {
-            const token = getToken();
-            if (!token) return;
-
             try {
-                const resposta = await fetch(`${API_URL}/conversas/nova`, {
+                const resposta = await requisicaoProtegida(`${API_URL}/conversas/nova`, {
                     method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json"
-                    },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ titulo: "Nova Conversa" })
                 });
+                if (!resposta) return;
                 if (!resposta.ok) {
                     throw new Error(`Erro ao criar conversa: ${resposta.status}`);
                 }
@@ -469,11 +443,10 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             }
         }
 
-        async function carregarCategorias(token) {
+        async function carregarCategorias() {
             try {
-                const resposta = await fetch(`${API_URL}/categorias`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                const resposta = await requisicaoProtegida(`${API_URL}/categorias`);
+                if (!resposta) return;
                 if (!resposta.ok) throw new Error(`Erro ao carregar categorias: ${resposta.status}`);
 
                 const categorias = await resposta.json();
@@ -489,20 +462,16 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             }
         }
 
-                // ✅ Carrega documentos — com filtro opcional de categoria
-                async function carregarDocumentos(categoriaId = "") {
-    const token = getToken();
-    if (!token) return;
-
+        // ✅ Carrega documentos — com filtro opcional de categoria
+        async function carregarDocumentos(categoriaId = "") {
     try {
         let url = `${API_URL}/documentos`;
         if (categoriaId) {
             url += `?categoria_id=${categoriaId}`;
         }
 
-        const resposta = await fetch(url, {
-            headers: { "Authorization": `Bearer ${token}` }
-        });
+        const resposta = await requisicaoProtegida(url);
+        if (!resposta) return;
 
         if (resposta.ok) {
             const dados = await resposta.json();
@@ -597,8 +566,6 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 return;
             }
 
-            const token = getToken();
-            if (!token) return;
             const conversaId = conversaAtualId;
             const documentoId = docId ? Number.parseInt(docId, 10) : null;
 
@@ -607,37 +574,33 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             let mensagemUsuarioSalva = false;
 
             try {
-                await salvarMensagemNaConversa(
+                const mensagemSalva = await salvarMensagemNaConversa(
                     conversaId,
-                    token,
                     pergunta,
                     "usuario",
                     documentoId
                 );
+                if (!mensagemSalva) return;
                 mensagemUsuarioSalva = true;
                 perguntaEl.value = "";
 
                 if (documentoId) {
-                    fetch(`${API_URL}/documentos/${documentoId}/acessar`, {
+                    const respostaAcesso = await requisicaoProtegida(`${API_URL}/documentos/${documentoId}/acessar`, {
                         method: "POST",
-                        headers: {
-                            "Authorization": `Bearer ${token}`,
-                            "Content-Type": "application/json"
-                        }
-                    }).catch(erro => console.log("Não foi possível registrar acesso:", erro));
+                        headers: { "Content-Type": "application/json" }
+                    });
+                    if (!respostaAcesso) return;
                 }
 
-                const resposta = await fetch(`${API_URL}/chat/perguntar`, {
+                const resposta = await requisicaoProtegida(`${API_URL}/chat/perguntar`, {
                     method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${token}`,
-                        "Content-Type": "application/json"
-                    },
+                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         pergunta: pergunta,
                         documento_id: docId ? parseInt(docId) : null
                     })
                 });
+                if (!resposta) return;
 
                 if (!resposta.ok) {
                     throw new Error(`Erro ao consultar a IA (${resposta.status}).`);
@@ -649,12 +612,12 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 }
 
                 try {
-                    await salvarMensagemNaConversa(
+                    const respostaSalva = await salvarMensagemNaConversa(
                         conversaId,
-                        token,
                         dados.resposta,
                         "assistente"
                     );
+                    if (!respostaSalva) return;
                 } catch (erroSalvarResposta) {
                     console.error("Não foi possível salvar a resposta da IA:", erroSalvarResposta);
                     if (conversaAtualId === conversaId) {
@@ -694,14 +657,10 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         });
 
                 // ✅ Carrega lista de categorias no filtro
-                async function carregarCategorias() {
-            const token = getToken();
-            if (!token) return;
-
+        async function carregarCategorias() {
             try {
-                const resposta = await fetch(`${API_URL}/categorias`, {
-                    headers: { "Authorization": `Bearer ${token}` }
-                });
+                const resposta = await requisicaoProtegida(`${API_URL}/categorias`);
+                if (!resposta) return;
 
                 const select = document.getElementById("categoria-filtro");
                 if (!select) return;
@@ -726,10 +685,12 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
 
         document.addEventListener("DOMContentLoaded", async function() {
-            const token = getToken();
-            if (!token) return;
+            if (!getToken()) {
+                window.location.href = "index.html";
+                return;
+            }
 
-            await carregarCategorias(token);
+            await carregarCategorias();
             await carregarDocumentos();
             await carregarConversas();
 
@@ -765,13 +726,11 @@ if (campoBusca) {
 }
 
 async function executarBusca(termo) {
-    const token = localStorage.getItem("token");
-    if (!token) return;
-    
     try {
-        const resposta = await fetch(`${API_URL}/documentos/busca/texto?termo=${encodeURIComponent(termo)}`, {
-            headers: { "Authorization": `Bearer ${token}` }
-        });
+        const resposta = await requisicaoProtegida(
+            `${API_URL}/documentos/busca/texto?termo=${encodeURIComponent(termo)}`
+        );
+        if (!resposta) return;
         
         if (resposta.ok) {
             const dados = await resposta.json();
