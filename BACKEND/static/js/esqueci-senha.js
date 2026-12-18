@@ -23,7 +23,12 @@ form.addEventListener("submit", async (event) => {
         const dados = await resposta.json();
 
         if (!resposta.ok) {
-            mostrarMensagem(dados.detail || "Não foi possível solicitar a recuperação da senha.", "erro");
+            const detalhe = typeof dados.detail === "string"
+                ? dados.detail
+                : Array.isArray(dados.detail)
+                    ? "Informe um endereço de e-mail válido."
+                    : "Não foi possível solicitar a recuperação da senha.";
+            mostrarMensagem(detalhe, "erro");
             return;
         }
 

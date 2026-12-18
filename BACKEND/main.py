@@ -58,6 +58,12 @@ if STATIC_FOLDER.exists():
 else:
     print(f"⚠️ Pasta static NÃO encontrada em: {STATIC_FOLDER}")
 
+ASSETS_FOLDER = Path(__file__).parent / "assets"
+if ASSETS_FOLDER.exists():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_FOLDER)), name="assets")
+    print(f"✅ Pasta assets encontrada em: {ASSETS_FOLDER}")
+else:
+    print(f"⚠️ Pasta assets NÃO encontrada em: {ASSETS_FOLDER}")
 
 # 📂 Servir arquivos do site
 # 📂 Servir TODOS os arquivos da pasta static
