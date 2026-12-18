@@ -2,6 +2,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncSession,
+    async_session,
     async_sessionmaker,
     create_async_engine,
 )
@@ -196,6 +197,10 @@ async def init_db():
         await _ensure_document_columns(conn)
     print("✅ Banco pronto! Tabelas verificadas.")
 
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
-        yield session
+async def get_db():
+    async with async_session() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+

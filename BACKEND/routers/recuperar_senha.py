@@ -39,6 +39,8 @@ async def solicitar_reset(
     bg_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db)
 ):
+    await db.begin()
+
     email_configurado = True
     try:
         validar_configuracao_email(FRONTEND_URL)
