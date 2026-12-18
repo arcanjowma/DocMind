@@ -1,10 +1,8 @@
 import logging
 import os
-import smtplib
-import ssl
-from email.message import EmailMessage
-from email.utils import formataddr
 from html import escape
+
+import httpx
 
 
 logger = logging.getLogger(__name__)
@@ -14,16 +12,14 @@ class EmailConfigurationError(RuntimeError):
     pass
 
 
-def _smtp_config() -> tuple[str, int, str, str]:
-    server = os.getenv("SMTP_SERVER", "").strip()
-    sender = os.getenv("SMTP_EMAIL", "").strip()
-    password = os.getenv("SMTP_PASSWORD", "").strip()
+def _resend_config() -> tuple[str, str]:
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    sender = os.getenv("RESEND_FROM_EMAIL", "").strip()
     missing = [
         name
         for name, value in (
-            ("SMTP_SERVER", server),
-            ("SMTP_EMAIL", sender),
-            ("SMTP_PASSWORD", password),
+            ("RESEND_API_KEY", api_key),
+            ("RESEND_FROM_EMAIL", sender),
         )
         if not value
     ]
@@ -32,40 +28,27 @@ def _smtp_config() -> tuple[str, int, str, str]:
             f"Missing required email configuration: {', '.join(missing)}"
         )
 
-    try:
-        port = int(os.getenv("SMTP_PORT", "587"))
-    except ValueError as error:
-        raise EmailConfigurationError("SMTP_PORT must be an integer") from error
-    if not 1 <= port <= 65535:
-        raise EmailConfigurationError("SMTP_PORT must be between 1 and 65535")
-
-    return server, port, sender, password
+    return api_key, sender
 
 
 def validar_configuracao_email(frontend_url: str) -> None:
-    _smtp_config()
+    _resend_config()
     if not frontend_url.strip():
         raise EmailConfigurationError("Missing required email configuration: FRONTEND_URL")
 
 
 def enviar_email_recuperacao(email: str, nome_usuario: str, link_reset: str) -> None:
-    server, port, sender, password = _smtp_config()
+    api_key, sender = _resend_config()
     nome_seguro = escape(nome_usuario)
     link_seguro = escape(link_reset, quote=True)
-
-    mensagem = EmailMessage()
-    mensagem["Subject"] = "Recuperação de senha — DocMind"
-    mensagem["From"] = formataddr(("DocMind", sender))
-    mensagem["To"] = email
-    mensagem.set_content(
+    texto = (
         f"Olá, {nome_usuario}!\n\n"
         "Recebemos um pedido para redefinir sua senha do DocMind.\n"
         f"Use este link para criar uma nova senha: {link_reset}\n\n"
         "O link expira em 1 hora e só pode ser usado uma vez. "
         "Se você não solicitou a recuperação, ignore este e-mail."
     )
-    mensagem.add_alternative(
-        f"""\
+    html = f"""\
         <html>
             <body style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
                 <h2 style="color:#5B21B6">Olá, {nome_seguro}!</h2>
@@ -83,17 +66,26 @@ def enviar_email_recuperacao(email: str, nome_usuario: str, link_reset: str) -> 
                 <p style="color:#9CA3AF;font-size:12px">DocMind — Sua biblioteca inteligente com IA</p>
             </body>
         </html>
-        """,
-        subtype="html",
-    )
+        """
 
     try:
-        with smtplib.SMTP(server, port, timeout=20) as smtp:
-            smtp.ehlo()
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.ehlo()
-            smtp.login(sender, password)
-            smtp.send_message(mensagem)
-    except (OSError, smtplib.SMTPException):
-        logger.exception("Falha ao enviar o e-mail de recuperação de senha")
-        raise
+        resposta = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "from": sender,
+                "to": [email],
+                "subject": "Recuperação de senha — DocMind",
+                "text": texto,
+                "html": html,
+            },
+            timeout=20,
+        )
+        resposta.raise_for_status()
+    except httpx.HTTPStatusError as erro:
+        logger.error(
+            "Resend recusou o e-mail de recuperação (HTTP %s)",
+            erro.response.status_code,
+        )
+    except httpx.RequestError:
+        logger.exception("Falha de rede ao enviar e-mail de recuperação pelo Resend")
