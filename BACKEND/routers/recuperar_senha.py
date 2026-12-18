@@ -3,21 +3,25 @@ from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from pydantic import BaseModel, EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from jose import jwt
 import uuid
 import os
+import logging
 from dotenv import load_dotenv
 from database import get_db
 from models import Usuario, ResetSenha
 from app.core.security import gerar_hash as get_password_hash
 
-from utils.email import enviar_email_recuperacao
+from utils.email import (
+    EmailConfigurationError,
+    enviar_email_recuperacao,
+    validar_configuracao_email,
+)
 
 load_dotenv()
 router = APIRouter(prefix="/recuperar-senha", tags=["Recuperação de Senha"])
 
-RESET_SECRET_KEY = os.getenv("RESET_SECRET_KEY", "mudar-para-chave-segura")
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5500")
+logger = logging.getLogger(__name__)
+FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip()
 RESET_TOKEN_EXPIRE_HOURS = 1
 
 # Schemas
@@ -35,6 +39,15 @@ async def solicitar_reset(
     bg_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db)
 ):
+    try:
+        validar_configuracao_email(FRONTEND_URL)
+    except EmailConfigurationError as erro:
+        logger.error("Recuperação de senha indisponível: %s", erro)
+        raise HTTPException(
+            status_code=503,
+            detail="A recuperação de senha está temporariamente indisponível.",
+        ) from erro
+
     # Busca usuário
     resultado = await db.execute(select(Usuario).where(Usuario.email == dados.email))
     usuario = resultado.scalar_one_or_none()
@@ -63,7 +76,7 @@ async def solicitar_reset(
     await db.commit()
     
     # Monta link
-    link_reset = f"{FRONTEND_URL}/redefinir-senha.html?token={token}"
+    link_reset = f"{FRONTEND_URL.rstrip('/')}/redefinir-senha.html?token={token}"
     
     # Envia e-mail em segundo plano
     bg_tasks.add_task(enviar_email_recuperacao, usuario.email, usuario.nome, link_reset)
