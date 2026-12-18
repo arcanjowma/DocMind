@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esqueci Minha Senha — DocMind</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="tela-login">
+        <section class="card-login" aria-labelledby="titulo">
+            <h2 id="titulo">🔑 Recuperar Senha</h2>
+            <p>Informe seu e-mail para receber um link de redefinição:</p>
+
+            <form id="formEsqueciSenha">
+                <div class="grupo-form">
+                    <label for="email">E-mail</label>
+                    <input type="email" id="email" name="email" autocomplete="email" required>
+                </div>
+                <button type="submit" class="btn-primario btn-full">Enviar Link</button>
+            </form>
+
+            <p class="link-voltar"><a href="index.html">← Voltar para o login</a></p>
+            <div id="mensagem" class="mensagem-oculta" role="status" aria-live="polite"></div>
+        </section>
+    </main>
+    <script src="js/esqueci-senha.js"></script>
+</body>
+</html>

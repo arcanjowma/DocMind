@@ -17,4 +17,6 @@ httpx
 pypdf==4.3.1
 cloudinary==1.41.0
 asyncpg>=0.29.0
+python-multipart>=0.0.9
+python-jose[cryptography]>=3.3.0
 

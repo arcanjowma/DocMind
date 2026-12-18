@@ -145,6 +145,17 @@
         .mensagem.sucesso { color: #059669; }
         .mensagem.erro { color: #dc2626; }
 
+        .link-esqueci {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .link-esqueci a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
         .tela-inicial {
             text-align: center;
             color: white;
@@ -252,6 +263,7 @@
                         <label for="senha-login">Senha</label>
                         <input type="password" id="senha-login" placeholder="Sua senha">
                     </div>
+                    <p class="link-esqueci"><a href="esqueci-senha.html">Esqueci minha senha</a></p>
                     <button class="btn btn-primario" type="submit">Entrar</button>
                     <div class="mensagem" id="msg-login"></div>
                 </form>

@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
 from routers import conversas
-
+from routers import recuperar_senha
 
 
 @asynccontextmanager
@@ -43,7 +43,7 @@ app.include_router(documentos.router)
 app.include_router(categorias.router)
 app.include_router(chat.router)
 app.include_router(conversas.router)
-
+app.include_router(recuperar_senha.router)
 
 # 📂 Configurar pasta de arquivos estáticos
 STATIC_FOLDER = Path(__file__).parent / "static"

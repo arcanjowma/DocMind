@@ -690,6 +690,90 @@ textarea:focus {
     border-color: var(--primaria);
 }
 
+/* Recuperação e redefinição de senha */
+.tela-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 24px;
+}
+
+.card-login {
+    width: 100%;
+    max-width: 440px;
+    padding: 32px;
+    background: var(--fundo-card);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+}
+
+.card-login h2 {
+    margin-bottom: 12px;
+    color: var(--primaria);
+    text-align: center;
+}
+
+.card-login > p:not(.link-voltar) {
+    margin-bottom: 24px;
+    color: var(--texto-claro);
+    text-align: center;
+}
+
+.grupo-form {
+    margin-bottom: 20px;
+}
+
+.grupo-form label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.grupo-form input {
+    width: 100%;
+}
+
+.btn-full {
+    width: 100%;
+}
+
+.link-voltar {
+    margin-top: 18px;
+    text-align: center;
+}
+
+.link-voltar a {
+    color: var(--primaria);
+    text-decoration: none;
+}
+
+.mensagem-oculta {
+    display: none;
+}
+
+.mensagem-oculta.sucesso,
+.mensagem-oculta.erro {
+    display: block;
+    margin-top: 16px;
+    text-align: center;
+}
+
+.mensagem-oculta.sucesso {
+    color: var(--sucesso);
+}
+
+.mensagem-oculta.erro {
+    color: var(--erro);
+}
+
+@media (max-width: 480px) {
+    .card-login {
+        padding: 28px 22px;
+    }
+}
+
 @keyframes fadeIn {
     from {
         opacity: 0;
