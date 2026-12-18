@@ -9,7 +9,8 @@ from sqlalchemy.future import select
 from database import get_db
 from models import Usuario
 from schemas import UsuarioCreate, UsuarioResponse, Token
-from utils import hash_senha, verificar_senha, criar_token_acesso, SECRET_KEY, ALGORITHM
+from auth import ALGORITHM, SECRET_KEY, criar_token_acesso
+from utils import hash_senha, verificar_senha
 
 
 # ✅ Modelo de dados para login em JSON
@@ -80,8 +81,8 @@ async def login(dados: LoginEntrada, db: AsyncSession = Depends(get_db)):
         )
     
     token = criar_token_acesso(
-        dados={"sub": usuario.email},
-        expiracao=timedelta(minutes=60*24*7)
+        data={"sub": usuario.email},
+        expires_delta=timedelta(minutes=60*24*7)
     )
     return {"access_token": token, "token_type": "bearer"}
 
