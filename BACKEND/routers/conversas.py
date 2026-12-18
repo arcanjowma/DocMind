@@ -19,6 +19,10 @@ class ConversaCreate(BaseModel):
     titulo: Optional[str] = "Nova conversa"
 
 
+class ConversaUpdate(BaseModel):
+    titulo: str
+
+
 class MensagemCreate(BaseModel):
     conteudo: str
     remetente: Literal["usuario", "assistente"] = "usuario"
@@ -87,6 +91,34 @@ async def listar_conversas(
             atualizada_em=c.atualizada_em, ultima_mensagem=ultimo_texto
         ))
     return lista
+
+
+# ─── Renomear conversa ───
+@router.put("/{conversa_id}", response_model=ConversaResp)
+async def renomear_conversa(
+    conversa_id: int,
+    dados: ConversaUpdate,
+    db: AsyncSession = Depends(get_db),
+    usuario: Usuario = Depends(get_current_user)
+):
+    conversa = await db.scalar(
+        select(Conversa).where(
+            Conversa.id == conversa_id,
+            Conversa.usuario_id == usuario.id
+        )
+    )
+    if not conversa:
+        raise HTTPException(status_code=404, detail="Conversa não encontrada")
+
+    titulo = dados.titulo.strip()
+    if not titulo:
+        raise HTTPException(status_code=422, detail="O nome da conversa não pode ficar vazio")
+
+    conversa.titulo = titulo
+    conversa.atualizada_em = datetime.utcnow()
+    await db.commit()
+    await db.refresh(conversa)
+    return conversa
 
 
 # ─── Ver mensagens de uma conversa ───

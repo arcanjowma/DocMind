@@ -374,6 +374,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
                     item.className = "item-conversa";
                     item.id = `conv-${conversa.id}`;
+                    item.dataset.id = conversa.id;
                     titulo.textContent = conversa.titulo || "Nova Conversa";
                     data.textContent = Number.isNaN(dataCriacao.getTime())
                         ? ""
@@ -398,6 +399,48 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 lista.textContent = `Erro ao carregar conversas: ${erro.message}`;
             }
         }
+
+        document.getElementById("lista-conversas").addEventListener("dblclick", async event => {
+            if (!(event.target instanceof Element)) return;
+
+            const tituloElemento = event.target.closest(".item-conversa strong");
+            if (!tituloElemento) return;
+
+            const item = tituloElemento.closest(".item-conversa");
+            if (!item) return;
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            const conversaId = Number.parseInt(item.dataset.id, 10);
+            const nomeAtual = tituloElemento.textContent.trim();
+            const nomeInformado = window.prompt("Renomear conversa:", nomeAtual);
+            if (nomeInformado === null) return;
+
+            const novoTitulo = nomeInformado.trim();
+            if (!novoTitulo) {
+                window.alert("O nome da conversa não pode ficar vazio.");
+                return;
+            }
+            if (novoTitulo === nomeAtual) return;
+
+            try {
+                const resposta = await fetchProtected(`${API_URL}/conversas/${conversaId}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ titulo: novoTitulo })
+                });
+                if (!resposta) return;
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao renomear conversa (${resposta.status}).`);
+                }
+
+                await carregarConversas(conversaAtualId);
+            } catch (erro) {
+                console.error("Não foi possível renomear a conversa:", erro);
+                window.alert(erro.message || "Não foi possível renomear a conversa.");
+            }
+        });
 
         async function abrirConversa(id) {
             try {
