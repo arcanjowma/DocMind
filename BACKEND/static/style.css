@@ -474,11 +474,42 @@ body {
 }
 
 .chat-container .item-conversa {
+    position: relative;
     padding: 12px;
+    padding-right: 48px;
     border-radius: 8px;
     cursor: pointer;
     border: 2px solid transparent;
     transition: all 0.2s;
+}
+
+.chat-container .item-conversa .excluir-btn {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    min-width: 32px;
+    min-height: 32px;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: #dc2626;
+    font-size: 16px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, background-color 0.2s;
+}
+
+.chat-container .item-conversa:hover .excluir-btn,
+.chat-container .item-conversa:focus-within .excluir-btn {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.chat-container .item-conversa .excluir-btn:hover {
+    background: #fee2e2;
 }
 
 .chat-container .item-conversa:hover {
@@ -573,6 +604,13 @@ body {
 
     .chat-container .caixa-mensagens {
         min-height: 240px;
+    }
+}
+
+@media (hover: none) {
+    .chat-container .item-conversa .excluir-btn {
+        opacity: 1;
+        pointer-events: auto;
     }
 }
 

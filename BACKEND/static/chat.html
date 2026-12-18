@@ -379,7 +379,18 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                     data.textContent = Number.isNaN(dataCriacao.getTime())
                         ? ""
                         : dataCriacao.toLocaleDateString("pt-BR");
-                    item.append(titulo, data);
+                    const botaoExcluir = document.createElement("button");
+                    botaoExcluir.type = "button";
+                    botaoExcluir.className = "excluir-btn";
+                    botaoExcluir.textContent = "🗑️";
+                    botaoExcluir.title = "Excluir conversa";
+                    botaoExcluir.setAttribute("aria-label", `Excluir conversa: ${titulo.textContent}`);
+                    botaoExcluir.addEventListener("click", event => {
+                        event.stopPropagation();
+                        excluirConversa(conversa.id, titulo.textContent);
+                    });
+
+                    item.append(titulo, data, botaoExcluir);
                     item.addEventListener("click", () => abrirConversa(conversa.id));
                     lista.appendChild(item);
                 });
@@ -441,6 +452,31 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 window.alert(erro.message || "Não foi possível renomear a conversa.");
             }
         });
+
+        async function excluirConversa(id, titulo) {
+            if (!window.confirm(`Tem certeza que deseja excluir a conversa:\n"${titulo}"\n\nEsta ação não pode ser desfeita!`)) {
+                return;
+            }
+
+            try {
+                const resposta = await fetchProtected(`${API_URL}/conversas/${id}`, {
+                    method: "DELETE"
+                });
+                if (!resposta) return;
+                if (!resposta.ok) {
+                    throw new Error(`Erro ao excluir conversa (${resposta.status}).`);
+                }
+
+                if (conversaAtualId === id) {
+                    conversaAtualId = null;
+                    exibirEstadoChat("Selecione uma conversa ou envie uma mensagem para iniciar outra.");
+                }
+                await carregarConversas(conversaAtualId);
+            } catch (erro) {
+                console.error("Não foi possível excluir a conversa:", erro);
+                window.alert(erro.message || "Não foi possível excluir a conversa. Tente novamente.");
+            }
+        }
 
         async function abrirConversa(id) {
             try {
