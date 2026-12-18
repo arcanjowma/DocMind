@@ -195,7 +195,6 @@
     <div class="chat-container">
         <aside class="barra-lateral">
             <h3>💬 Minhas Conversas</h3>
-            <button type="button" onclick="criarConversaNova()" class="btn-nova-conversa">+ Nova Conversa</button>
             <div id="lista-conversas" class="lista-conversas">
                 <div class="carregando">Carregando...</div>
             </div>
@@ -223,7 +222,7 @@
                 <div class="seletor-arquivo">
                     <label for="doc-selecionado">📄 Sobre qual documento você quer perguntar?</label>
                     <select id="doc-selecionado">
-                        <option value="">📄 Perguntar em geral (sem documento específico)</option>
+                        <option value="">Selecione um documento</option>
                     </select>
                 </div>
             </div>
@@ -231,7 +230,7 @@
             <div id="caixa-mensagens" class="caixa-mensagens">
                 <div class="mensagem-vazia" id="mensagem-inicial">
                     <span>💬</span>
-                    <p>Selecione uma conversa ou comece uma nova abaixo</p>
+                    <p>Selecione uma conversa ou envie uma mensagem para iniciar outra</p>
                 </div>
             </div>
 
@@ -363,7 +362,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                     vazio.textContent = "Nenhuma conversa ainda.";
                     lista.appendChild(vazio);
                     conversaAtualId = null;
-                    exibirEstadoChat("Selecione uma conversa ou comece uma nova abaixo.");
+                    exibirEstadoChat("Selecione um documento e envie uma mensagem para iniciar uma conversa.");
                     return;
                 }
 
@@ -384,10 +383,16 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                     lista.appendChild(item);
                 });
 
-                const conversaSelecionada = conversas.find(
-                    conversa => conversa.id === conversaParaAbrir
-                ) || conversas[0];
-                await abrirConversa(conversaSelecionada.id);
+                const idParaAbrir = conversaParaAbrir ?? conversaAtualId;
+                const conversaSelecionada = idParaAbrir == null
+                    ? null
+                    : conversas.find(conversa => conversa.id === idParaAbrir);
+                if (conversaSelecionada) {
+                    await abrirConversa(conversaSelecionada.id);
+                } else {
+                    conversaAtualId = null;
+                    exibirEstadoChat("Selecione uma conversa ou envie uma mensagem para iniciar outra.");
+                }
             } catch (erro) {
                 console.error("Não foi possível carregar o histórico:", erro);
                 lista.textContent = `Erro ao carregar conversas: ${erro.message}`;
@@ -417,30 +422,26 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             }
         }
 
-        async function criarConversaNova() {
-            try {
-                const resposta = await fetchProtected(`${API_URL}/conversas/nova`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ titulo: "Nova Conversa" })
-                });
-                if (!resposta) return;
-                if (!resposta.ok) {
-                    throw new Error(`Erro ao criar conversa: ${resposta.status}`);
-                }
-
-                const novaConversa = await resposta.json();
-                if (!novaConversa || novaConversa.id == null) {
-                    throw new Error("Resposta inválida ao criar conversa.");
-                }
-
-                document.getElementById("pergunta").value = "";
-                await carregarConversas(novaConversa.id);
-                document.getElementById("pergunta").focus();
-            } catch (erro) {
-                console.error("Não foi possível criar a conversa:", erro);
-                exibirEstadoChat(`Erro ao criar conversa: ${erro.message}`);
+        async function criarConversaAutomatica() {
+            const titulo = `Conversa - ${new Date().toLocaleDateString("pt-BR")}`;
+            const resposta = await fetchProtected(`${API_URL}/conversas/nova`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ titulo })
+            });
+            if (!resposta) return null;
+            if (!resposta.ok) {
+                throw new Error(`Erro ao criar conversa: ${resposta.status}`);
             }
+
+            const novaConversa = await resposta.json();
+            if (!novaConversa || novaConversa.id == null) {
+                throw new Error("Resposta inválida ao criar conversa.");
+            }
+
+            conversaAtualId = novaConversa.id;
+            await carregarConversas(novaConversa.id);
+            return novaConversa.id;
         }
 
         async function carregarCategorias() {
@@ -498,7 +499,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
     const select = document.getElementById("doc-selecionado");
     if (!select) return;
 
-    select.innerHTML = '<option value="">📄 Perguntar em geral (sem documento específico)</option>';
+    select.innerHTML = '<option value="">Selecione um documento</option>';
     
     lista.forEach(doc => {
         const opcao = document.createElement("option");
@@ -561,19 +562,25 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             const pergunta = perguntaEl.value.trim();
             const docId = docEl.value;
             if (!pergunta) return;
-            if (!conversaAtualId) {
-                alert("Selecione ou crie uma conversa primeiro!");
+            if (!docId) {
+                alert("Selecione um documento primeiro!");
                 return;
             }
 
-            const conversaId = conversaAtualId;
-            const documentoId = docId ? Number.parseInt(docId, 10) : null;
+            let conversaId = conversaAtualId;
+            const documentoId = Number.parseInt(docId, 10);
 
             btnEnviar.disabled = true;
-            const mensagemUsuario = adicionarMensagemNaTela("Você", pergunta);
+            let mensagemUsuario = null;
             let mensagemUsuarioSalva = false;
 
             try {
+                if (!conversaId) {
+                    conversaId = await criarConversaAutomatica();
+                    if (!conversaId) return;
+                }
+
+                mensagemUsuario = adicionarMensagemNaTela("Você", pergunta);
                 const mensagemSalva = await salvarMensagemNaConversa(
                     conversaId,
                     pergunta,
@@ -637,7 +644,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 console.error("Erro ao enviar mensagem:", erro);
                 if (!mensagemUsuarioSalva) {
                     if (!perguntaEl.value) perguntaEl.value = pergunta;
-                    mensagemUsuario.remove();
+                    mensagemUsuario?.remove();
                 }
                 if (conversaAtualId === conversaId) {
                     adicionarMensagemNaTela("Sistema", erro.message);

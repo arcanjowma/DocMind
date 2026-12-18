@@ -465,16 +465,6 @@ body {
     gap: 15px;
 }
 
-.chat-container .btn-nova-conversa {
-    background: linear-gradient(135deg, var(--primaria) 0%, var(--secundaria) 100%);
-    color: white;
-    border: none;
-    padding: 10px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-}
-
 .chat-container .lista-conversas {
     flex: 1;
     overflow-y: auto;
