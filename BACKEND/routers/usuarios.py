@@ -80,8 +80,8 @@ async def login(dados: LoginEntrada, db: AsyncSession = Depends(get_db)):
         )
     
     token = criar_token_acesso(
-        data={"sub": usuario.email},
-        expires_delta=timedelta(minutes=60*24*7)
+        dados={"sub": usuario.email},
+        expiracao=timedelta(minutes=60*24*7)
     )
     return {"access_token": token, "token_type": "bearer"}
 

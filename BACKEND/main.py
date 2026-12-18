@@ -45,6 +45,10 @@ app.include_router(chat.router)
 app.include_router(conversas.router)
 app.include_router(recuperar_senha.router)
 
+@app.get("/health")
+async def health_check():
+    return {"status": "ok"}
+
 # 📂 Configurar pasta de arquivos estáticos
 STATIC_FOLDER = Path(__file__).parent / "static"
 
@@ -78,9 +82,3 @@ async def pagina_inicial():
         "mensagem": "DocMind está funcionando! 🚀",
         "observacao": "Coloque index.html na pasta /static/ para ver a página inicial"
     }
-
-
-@app.get("/health")
-async def health_check():
-    return {"status": "ok"}
-

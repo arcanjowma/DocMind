@@ -355,31 +355,39 @@ const API_URL = "https://docmind-m1o4.onrender.com";
                     })
                 });
 
-                const dados = await resposta.json();
+                const tipoConteudo = resposta.headers.get("content-type") || "";
+                let dados = null;
 
-                if (resposta.ok) {
+                if (tipoConteudo.includes("application/json")) {
+                    try {
+                        dados = await resposta.json();
+                    } catch (erro) {
+                        console.error("Resposta JSON inválida no login:", erro);
+                    }
+                } else {
+                    const corpo = await resposta.text();
+                    console.error("Resposta não JSON no login:", resposta.status, corpo);
+                }
+
+                if (resposta.ok && dados && dados.access_token) {
                     localStorage.setItem("docmind_token", dados.access_token);
                     token = dados.access_token;
                     msg.className = "mensagem sucesso";
                     msg.textContent = "✅ Entrando...";
                     setTimeout(mostrarTelaInicial, 600);
+                } else if (!resposta.ok) {
+                    msg.className = "mensagem erro";
+                    msg.textContent = (dados && dados.detail) ||
+                        `Erro no servidor (HTTP ${resposta.status}). Tente novamente.`;
                 } else {
                     msg.className = "mensagem erro";
-                    msg.textContent = dados.detail || "E-mail ou senha incorretos";
+                    msg.textContent = "O servidor retornou uma resposta inesperada. Tente novamente.";
                 }
             } catch (erro) {
-    console.error("ERRO LOGIN:", erro);
-
-    msg.className = "mensagem erro";
-    msg.textContent = erro.message;
-
-    alert(
-        "Erro: " +
-        erro.message +
-        "\nAPI: " +
-        API_URL
-    );
-}
+                console.error("Erro ao fazer login:", erro);
+                msg.className = "mensagem erro";
+                msg.textContent = "Não foi possível conectar ao servidor. Tente novamente.";
+            }
         }
 
         // ✅ Fazer Cadastro
