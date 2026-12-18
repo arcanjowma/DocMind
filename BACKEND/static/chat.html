@@ -323,7 +323,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         }
 
         async function salvarMensagemNaConversa(conversaId, conteudo, remetente, documentoId = null) {
-            const resposta = await requisicaoProtegida(`${API_URL}/conversas/${conversaId}/mensagens`, {
+            const resposta = await fetchProtected(`${API_URL}/conversas/${conversaId}/mensagens`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -345,7 +345,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             lista.innerHTML = "<p class='carregando'>Carregando...</p>";
 
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/conversas/`);
+                const resposta = await fetchProtected(`${API_URL}/conversas/`);
                 if (!resposta) return;
                 if (!resposta.ok) {
                     throw new Error(`Erro ao carregar conversas: ${resposta.status}`);
@@ -396,7 +396,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
         async function abrirConversa(id) {
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/conversas/${id}/mensagens`);
+                const resposta = await fetchProtected(`${API_URL}/conversas/${id}/mensagens`);
                 if (!resposta) return;
                 if (!resposta.ok) {
                     throw new Error(`Erro ao carregar mensagens: ${resposta.status}`);
@@ -419,7 +419,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
         async function criarConversaNova() {
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/conversas/nova`, {
+                const resposta = await fetchProtected(`${API_URL}/conversas/nova`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ titulo: "Nova Conversa" })
@@ -445,7 +445,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
         async function carregarCategorias() {
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/categorias`);
+                const resposta = await fetchProtected(`${API_URL}/categorias`);
                 if (!resposta) return;
                 if (!resposta.ok) throw new Error(`Erro ao carregar categorias: ${resposta.status}`);
 
@@ -470,7 +470,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
             url += `?categoria_id=${categoriaId}`;
         }
 
-        const resposta = await requisicaoProtegida(url);
+        const resposta = await fetchProtected(url);
         if (!resposta) return;
 
         if (resposta.ok) {
@@ -585,14 +585,14 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 perguntaEl.value = "";
 
                 if (documentoId) {
-                    const respostaAcesso = await requisicaoProtegida(`${API_URL}/documentos/${documentoId}/acessar`, {
+                    const respostaAcesso = await fetchProtected(`${API_URL}/documentos/${documentoId}/acessar`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" }
                     });
                     if (!respostaAcesso) return;
                 }
 
-                const resposta = await requisicaoProtegida(`${API_URL}/chat/perguntar`, {
+                const resposta = await fetchProtected(`${API_URL}/chat/perguntar`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
@@ -659,7 +659,7 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 // ✅ Carrega lista de categorias no filtro
         async function carregarCategorias() {
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/categorias`);
+                const resposta = await fetchProtected(`${API_URL}/categorias`);
                 if (!resposta) return;
 
                 const select = document.getElementById("categoria-filtro");
@@ -727,7 +727,7 @@ if (campoBusca) {
 
 async function executarBusca(termo) {
     try {
-        const resposta = await requisicaoProtegida(
+        const resposta = await fetchProtected(
             `${API_URL}/documentos/busca/texto?termo=${encodeURIComponent(termo)}`
         );
         if (!resposta) return;

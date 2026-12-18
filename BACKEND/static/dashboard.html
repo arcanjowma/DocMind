@@ -299,7 +299,7 @@
 
         async function carregarDashboard() {
             try {
-                const res = await requisicaoProtegida(`${API_URL}/documentos/dashboard/resumo`);
+                const res = await fetchProtected(`${API_URL}/documentos/dashboard/resumo`);
                 if (!res) return;
 
                 if (res.ok) {

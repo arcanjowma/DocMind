@@ -291,7 +291,7 @@
         // ✅ Carregar categorias no filtro
         async function carregarCategorias() {
     try {
-        const res = await requisicaoProtegida(`${API_URL}/categorias`);
+        const res = await fetchProtected(`${API_URL}/categorias`);
         if (!res) return;
         if (res.ok) {
             const dados = await res.json();
@@ -369,7 +369,7 @@
                     url += `&categoria_id=${categoriaAtual}`;
                 }
 
-                const res = await requisicaoProtegida(url, { cache: "no-store" });
+                const res = await fetchProtected(url, { cache: "no-store" });
                 if (!res) return;
 
                 if (res.ok) {
@@ -426,7 +426,7 @@
             if (!confirm("Tem certeza que deseja excluir este documento?")) return;
             
             try {
-                const res = await requisicaoProtegida(`${API_URL}/documentos/${id}`, {
+                const res = await fetchProtected(`${API_URL}/documentos/${id}`, {
                     method: "DELETE"
                 });
                 if (!res) return;

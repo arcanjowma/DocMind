@@ -335,7 +335,7 @@
         async function carregarCategorias() {
             const select = document.getElementById("categoria");
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/categorias`);
+                const resposta = await fetchProtected(`${API_URL}/categorias`);
                 if (!resposta) return;
                 if (resposta.ok) {
                     listaCategorias = await resposta.json();
@@ -443,7 +443,7 @@
             if (categoriaId) formData.append("categoria_id", categoriaId);
 
             try {
-                const resposta = await requisicaoProtegida(`${API_URL}/documentos/upload`, {
+                const resposta = await fetchProtected(`${API_URL}/documentos/upload`, {
                     method: "POST",
                     body: formData
                 });
