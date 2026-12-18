@@ -9,12 +9,7 @@ import os
 from dotenv import load_dotenv
 from database import get_db
 from models import Usuario, ResetSenha
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-
-
-from security import get_password_hash
+from app.core.security import gerar_hash as get_password_hash
 
 from utils.email import enviar_email_recuperacao
 
