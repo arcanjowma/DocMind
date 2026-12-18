@@ -39,14 +39,14 @@ async def solicitar_reset(
     bg_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db)
 ):
+    email_configurado = True
     try:
         validar_configuracao_email(FRONTEND_URL)
     except EmailConfigurationError as erro:
-        logger.error("Recuperação de senha indisponível: %s", erro)
-        raise HTTPException(
-            status_code=503,
-            detail="A recuperação de senha está temporariamente indisponível.",
-        ) from erro
+        logger.warning(
+            "E-mail não configurado — link não será enviado por e-mail: %s", erro
+        )
+        email_configurado = False
 
     # Busca usuário
     resultado = await db.execute(select(Usuario).where(Usuario.email == dados.email))
@@ -78,8 +78,12 @@ async def solicitar_reset(
     # Monta link
     link_reset = f"{FRONTEND_URL.rstrip('/')}/redefinir-senha.html?token={token}"
     
-    # Envia e-mail em segundo plano
-    bg_tasks.add_task(enviar_email_recuperacao, usuario.email, usuario.nome, link_reset)
+    if email_configurado:
+        bg_tasks.add_task(
+            enviar_email_recuperacao, usuario.email, usuario.nome, link_reset
+        )
+    elif os.getenv("ENVIRONMENT", "").lower() == "development":
+        logger.info("Link de recuperação para %s: %s", usuario.email, link_reset)
     
     return {"mensagem": "Se este e-mail existir, enviaremos um link de recuperação"}
 
