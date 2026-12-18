@@ -7,10 +7,9 @@ from jose import jwt
 import uuid
 import os
 from dotenv import load_dotenv
-
 from database import get_db
 from models import Usuario, ResetSenha
-from security import get_password_hash, verify_password
+from security import get_password_hash
 from utils.email import enviar_email_recuperacao
 
 load_dotenv()
