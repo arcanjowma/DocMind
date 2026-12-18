@@ -158,10 +158,6 @@
 
         /* 📱 Ajustes para Celular */
         @media (max-width: 768px) {
-            body {
-                padding: 10px;
-            }
-
             h1 {
                 font-size: 20px;
             }
@@ -191,9 +187,17 @@
     <button type="button" class="botao-voltar" onclick="window.location.href='index.html'">
         ← Voltar ao Início
     </button>
+    <button
+        type="button"
+        class="btn-menu"
+        aria-label="Abrir conversas"
+        aria-controls="barra-lateral-chat"
+        aria-expanded="false"
+    >☰</button>
+    <div class="sobreposicao" aria-hidden="true"></div>
 
     <div class="chat-container">
-        <aside class="barra-lateral">
+        <aside id="barra-lateral-chat" class="barra-lateral" aria-label="Histórico de conversas">
             <h3>💬 Minhas Conversas</h3>
             <div id="lista-conversas" class="lista-conversas">
                 <div class="carregando">Carregando...</div>
@@ -249,6 +253,49 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
         const API_URL = "https://docmind-m1o4.onrender.com";
         let historico = [];
         let conversaAtualId = null;
+        const barraLateralChat = document.getElementById("barra-lateral-chat");
+        const sobreposicaoMenu = document.querySelector(".sobreposicao");
+        const botaoMenu = document.querySelector(".btn-menu");
+
+        function atualizarMenuChat(aberto) {
+            const mobile = window.matchMedia("(max-width: 768px)").matches;
+            const menuAberto = mobile && aberto;
+            const lateralVisivel = !mobile || menuAberto;
+
+            barraLateralChat.classList.toggle("aberta", menuAberto);
+            sobreposicaoMenu.classList.toggle("visivel", menuAberto);
+            barraLateralChat.setAttribute("aria-hidden", String(!lateralVisivel));
+            barraLateralChat.inert = !lateralVisivel;
+            sobreposicaoMenu.setAttribute("aria-hidden", String(!menuAberto));
+            botaoMenu.setAttribute("aria-expanded", String(menuAberto));
+            botaoMenu.setAttribute("aria-label", menuAberto ? "Fechar conversas" : "Abrir conversas");
+            document.body.classList.toggle("menu-chat-aberto", menuAberto);
+        }
+
+        function toggleMenu() {
+            atualizarMenuChat(!barraLateralChat.classList.contains("aberta"));
+        }
+
+        function fecharMenu() {
+            atualizarMenuChat(false);
+        }
+
+        botaoMenu.addEventListener("click", toggleMenu);
+        sobreposicaoMenu.addEventListener("click", fecharMenu);
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && barraLateralChat.classList.contains("aberta")) {
+                fecharMenu();
+            }
+        });
+        let larguraMobile = window.matchMedia("(max-width: 768px)").matches;
+        window.addEventListener("resize", () => {
+            const novaLarguraMobile = window.matchMedia("(max-width: 768px)").matches;
+            if (novaLarguraMobile !== larguraMobile) {
+                larguraMobile = novaLarguraMobile;
+                fecharMenu();
+            }
+        });
+        fecharMenu();
 
         function exibirEstadoChat(texto) {
             const caixa = document.getElementById("caixa-mensagens");
@@ -495,6 +542,9 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
                 document.querySelectorAll("#lista-conversas .item-conversa")
                     .forEach(item => item.classList.toggle("ativa", item.id === `conv-${id}`));
                 exibirMensagens(mensagens);
+                if (window.matchMedia("(max-width: 768px)").matches) {
+                    fecharMenu();
+                }
             } catch (erro) {
                 console.error("Não foi possível abrir a conversa:", erro);
                 exibirEstadoChat(`Erro ao abrir conversa: ${erro.message}`);

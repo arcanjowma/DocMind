@@ -581,29 +581,176 @@ body {
     cursor: not-allowed;
 }
 
+.btn-menu {
+    display: none;
+}
+
+.sobreposicao {
+    display: none;
+}
+
 @media (max-width: 768px) {
+    body.menu-chat-aberto {
+        overflow: hidden;
+    }
+
     .chat-container {
         flex-direction: column;
-        height: auto;
-        min-height: calc(100vh - 100px);
+        width: 100%;
+        height: calc(100vh - 72px);
+        height: calc(100dvh - 72px);
+        min-height: 0;
         padding: 12px;
     }
 
     .chat-container .barra-lateral {
-        width: 100%;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1001;
+        width: min(300px, 85vw);
+        max-width: 85vw;
         min-width: 0;
+        height: 100vh;
+        height: 100dvh;
+        padding: 72px 18px 20px;
+        overflow-y: auto;
+        color: white;
+        background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
+        border-radius: 0 12px 12px 0;
+        box-shadow: 4px 0 15px rgba(0, 0, 0, 0.2);
+        transform: translateX(-105%);
+        transition: transform 0.3s ease;
+    }
+
+    .chat-container .barra-lateral.aberta {
+        transform: translateX(0);
+    }
+
+    .chat-container .barra-lateral h3 {
+        color: white;
     }
 
     .chat-container .lista-conversas {
-        max-height: 140px;
+        max-height: none;
+        padding: 8px 0;
+    }
+
+    .chat-container .item-conversa {
+        color: white;
+    }
+
+    .chat-container .item-conversa small {
+        color: rgba(255, 255, 255, 0.72);
+    }
+
+    .chat-container .item-conversa:hover {
+        background: rgba(255, 255, 255, 0.12);
+    }
+
+    .chat-container .item-conversa.ativa {
+        color: var(--texto);
+    }
+
+    .chat-container .item-conversa.ativa small {
+        color: var(--texto-claro);
+    }
+
+    .btn-menu {
+        display: inline-flex;
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        z-index: 1002;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        padding: 8px;
+        color: white;
+        background: #4f46e5;
+        border: 0;
+        border-radius: 8px;
+        font-size: 20px;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+    }
+
+    .sobreposicao.visivel {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(0, 0, 0, 0.5);
     }
 
     .chat-container .chat-principal {
-        min-height: 60vh;
+        min-height: 0;
     }
 
     .chat-container .caixa-mensagens {
-        min-height: 240px;
+        min-height: 0;
+        padding: 14px;
+    }
+
+    .chat-container .mensagem {
+        max-width: 90%;
+        padding: 10px 14px;
+        font-size: 15px;
+        border-radius: 16px;
+        margin-bottom: 10px;
+    }
+
+    .chat-container .mensagem.usuario {
+        margin-left: auto;
+        margin-right: 0;
+    }
+
+    .chat-container .mensagem.ia {
+        margin-left: 0;
+        margin-right: auto;
+    }
+
+    .chat-container .filtros .seletor-arquivo {
+        padding: 12px;
+    }
+
+    .chat-container select,
+    .chat-container input,
+    .chat-container button {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .chat-container {
+        padding: 8px;
+    }
+
+    .chat-container .entrada-mensagem {
+        gap: 8px;
+    }
+
+    .chat-container .entrada-mensagem input {
+        padding: 12px;
+    }
+
+    .chat-container .entrada-mensagem button {
+        padding: 12px 16px;
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    .chat-container {
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .chat-container .barra-lateral {
+        width: 260px;
+        min-width: 240px;
+        padding: 16px;
     }
 }
 
@@ -819,6 +966,11 @@ textarea:focus {
 }
 
 @media (max-width: 768px) {
+    .botao-voltar {
+        align-self: flex-end;
+        margin: 12px 12px 0 64px;
+    }
+
     .botao-inicial {
         padding: 16px 24px;
         font-size: 15px;
