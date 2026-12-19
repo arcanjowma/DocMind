@@ -21,10 +21,20 @@ if DATABASE_URL.startswith("postgresql+asyncpg://"):
     engine = create_async_engine(
         DATABASE_URL,
         echo=False,
-        connect_args={"ssl": "require"},
+        connect_args={
+            "ssl": "require",
+            "server_settings": {"jit": "off"},
+        },
+        pool_pre_ping=True,
+        pool_recycle=300,
     )
 else:
-    engine = create_async_engine(DATABASE_URL, echo=False)
+    engine = create_async_engine(
+        DATABASE_URL,
+        echo=False,
+        pool_pre_ping=True,
+        pool_recycle=300,
+    )
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
