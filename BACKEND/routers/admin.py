@@ -6,7 +6,8 @@ from datetime import datetime
 
 from database import get_db
 from models import Usuario, ResetSenha
-from routers.auth import get_current_usuario
+from usuarios import get_current_usuario
+
 
 
 router = APIRouter(prefix="/admin", tags=["Administração"])
