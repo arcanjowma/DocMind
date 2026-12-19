@@ -1,4 +1,7 @@
-from sqlalchemy.orm import declarative_base
+from sqlalchemy import MetaData
+from sqlalchemy.orm import DeclarativeBase
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    metadata = MetaData(schema="docmind")
 

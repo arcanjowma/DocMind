@@ -30,8 +30,10 @@ try:
     database_url = make_url(DATABASE_URL)
 except ArgumentError as erro:
     raise ValueError(
-        "DATABASE_URL inválida. Configure a URL de conexão sem aspas e codifique "
-        "caracteres especiais nas credenciais."
+        "DATABASE_URL inválida. No Render, use a chave DATABASE_URL e informe "
+        "somente a URL, por exemplo "
+        "postgresql://USUARIO:SENHA@HOST:5432/BANCO?sslmode=require, sem aspas "
+        "ou o prefixo 'DATABASE_URL='. Codifique caracteres especiais nas credenciais."
     ) from erro
 connect_args = {}
 if database_url.drivername.startswith("postgres"):
@@ -44,7 +46,12 @@ if database_url.drivername.startswith("postgres"):
         drivername="postgresql+asyncpg",
         query=query,
     )
-    connect_args = {"server_settings": {"jit": "off"}}
+    connect_args = {
+        "server_settings": {
+            "jit": "off",
+            "search_path": "docmind,public",
+        }
+    }
     if "ssl" not in query:
         connect_args["ssl"] = "require"
 
@@ -55,6 +62,10 @@ engine = create_async_engine(
     pool_pre_ping=True,
     pool_recycle=300,
 )
+if database_url.drivername.startswith("sqlite"):
+    engine = engine.execution_options(
+        schema_translate_map={"docmind": None}
+    )
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
