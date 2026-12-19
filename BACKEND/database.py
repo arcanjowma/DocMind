@@ -1,5 +1,6 @@
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncSession,
@@ -16,9 +17,22 @@ from routers.conversas_models import Conversa, Mensagem
 load_dotenv()
 
 # ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
-DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if (
+    len(DATABASE_URL) >= 2
+    and DATABASE_URL[0] == DATABASE_URL[-1]
+    and DATABASE_URL[0] in {"'", '"'}
+):
+    DATABASE_URL = DATABASE_URL[1:-1].strip()
+DATABASE_URL = DATABASE_URL or "sqlite+aiosqlite:///./docmind.db"
 
-database_url = make_url(DATABASE_URL)
+try:
+    database_url = make_url(DATABASE_URL)
+except ArgumentError as erro:
+    raise ValueError(
+        "DATABASE_URL inválida. Configure a URL de conexão sem aspas e codifique "
+        "caracteres especiais nas credenciais."
+    ) from erro
 connect_args = {}
 if database_url.drivername.startswith("postgres"):
     query = dict(database_url.query)
