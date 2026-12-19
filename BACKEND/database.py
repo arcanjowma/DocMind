@@ -46,7 +46,12 @@ if database_url.drivername.startswith("postgres"):
         drivername="postgresql+asyncpg",
         query=query,
     )
-    connect_args = {"server_settings": {"jit": "off"}}
+    connect_args = {
+        "server_settings": {
+            "jit": "off",
+            "search_path": "docmind,public",
+        }
+    }
     if "ssl" not in query:
         connect_args["ssl"] = "require"
 
@@ -57,6 +62,10 @@ engine = create_async_engine(
     pool_pre_ping=True,
     pool_recycle=300,
 )
+if database_url.drivername.startswith("sqlite"):
+    engine = engine.execution_options(
+        schema_translate_map={"docmind": None}
+    )
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -222,6 +231,8 @@ async def _ensure_message_columns(connection: AsyncConnection) -> None:
 
 async def init_db():
     async with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            await conn.execute(text("CREATE SCHEMA IF NOT EXISTS docmind"))
         await conn.run_sync(Base.metadata.create_all)
         await _ensure_conversation_columns(conn)
         await _ensure_message_columns(conn)
