@@ -11,6 +11,7 @@ from routers import conversas
 from routers import recuperar_senha
 from routers.admin import router as admin_router
 from routers import admin_usuarios
+from routers import admin_documentos
 
 
 @asynccontextmanager
@@ -48,7 +49,7 @@ app.include_router(conversas.router)
 app.include_router(recuperar_senha.router)
 app.include_router(admin_router)
 app.include_router(admin_usuarios.router)
-
+app.include_router(admin_documentos.router)
 
 
 @app.get("/health")

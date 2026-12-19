@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Documentos — DocMind Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .header h1 { color: white; font-size: 1.8rem; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
+        .btn-back:hover { background: rgba(255,255,255,0.3); }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: white; border-radius: 10px; padding: 1.2rem; text-align: center; }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #667eea; }
+        .stat-label { color: #666; font-size: 0.9rem; margin-top: 0.3rem; }
+        
+        .card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { background: #667eea; color: white; padding: 0.9rem; text-align: left; font-weight: 600; font-size: 0.9rem; }
+        td { padding: 0.9rem; border-bottom: 1px solid #eee; color: #444; font-size: 0.9rem; }
+        tr:hover { background: #f8f9ff; }
+        
+        .status-badge { display: inline-block; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.78rem; font-weight: 500; }
+        .status-sim { background: #d4edda; color: #155724; }
+        .status-nao { background: #e9ecef; color: #6c757d; }
+        
+        .btn { padding: 0.4rem 0.7rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; margin-right: 0.3rem; transition: 0.2s; text-decoration: none; display: inline-block; }
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.78rem; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        
+        .loading { text-align: center; padding: 3rem; color: white; }
+        .empty { text-align: center; padding: 2.5rem; color: #888; }
+        .file-icon { margin-right: 0.5rem; }
+        .user-info { font-size: 0.8rem; color: #888; margin-top: 0.2rem; }
+        
+        .search-bar { margin-bottom: 1rem; display: flex; gap: 0.5rem; }
+        .search-bar input { flex: 1; padding: 0.7rem; border: 1px solid #ddd; border-radius: 8px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 Gerenciar Documentos</h1>
+            <a href="/admin.html" class="btn-back">← Voltar ao Painel</a>
+        </div>
+
+        <!-- Estatísticas Rápidas -->
+        <div class="stats-row" id="statsRow" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-value" id="totalDocs">0</div>
+                <div class="stat-label">Total de Arquivos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="processados">0</div>
+                <div class="stat-label">Processados com IA</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="aProcessar">0</div>
+                <div class="stat-label">A Processar</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 Buscar por nome ou usuário...">
+            </div>
+            
+            <div id="loading" class="loading">Carregando documentos...</div>
+            <div class="table-wrapper" id="tableContainer" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome do Arquivo</th>
+                            <th>Enviado por</th>
+                            <th>Data</th>
+                            <th>Status IA</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="docsTable">
+                        <!-- preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("docmind_token");
+        let todosDocumentos = [];
+        
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+
+        async function carregarEstatisticas() {
+            try {
+                const res = await fetch("/admin/documentos/estatisticas", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const est = await res.json();
+                    document.getElementById("totalDocs").textContent = est.total_documentos;
+                    document.getElementById("processados").textContent = est.processados_com_ia;
+                    document.getElementById("aProcessar").textContent = est.a_processar;
+                    document.getElementById("statsRow").style.display = "grid";
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function carregarDocumentos() {
+            try {
+                await carregarEstatisticas();
+                
+                const res = await fetch("/admin/documentos/", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                
+                if (res.status === 403) {
+                    alert("Acesso negado — apenas administradores");
+                    window.location.href = "/";
+                    return;
+                }
+                
+                todosDocumentos = await res.json();
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("tableContainer").style.display = "block";
+                renderDocumentos(todosDocumentos);
+                
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loading").textContent = "Erro ao carregar documentos.";
+            }
+        }
+
+        function renderDocumentos(lista) {
+            const tbody = document.getElementById("docsTable");
+            tbody.innerHTML = "";
+            
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="empty">Nenhum documento enviado ainda.</td></tr>`;
+                return;
+            }
+            
+            lista.forEach(doc => {
+                const data = doc.data_upload ? new Date(doc.data_upload).toLocaleDateString('pt-BR') : '--';
+                const processado = doc.processado;
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <span class="file-icon">📄</span>
+                            <strong>${escapeHtml(doc.nome_arquivo)}</strong>
+                            <div class="user-info">${doc.tipo || ''}</div>
+                        </td>
+                        <td>
+                            ${escapeHtml(doc.usuario_nome)}
+                            <div class="user-info">${escapeHtml(doc.usuario_email)}</div>
+                        </td>
+                        <td>${data}</td>
+                        <td>
+                            <span class="status-badge ${processado ? 'status-sim' : 'status-nao'}">
+                                ${processado ? '✓ Processado' : '⏳ Pendente'}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="${doc.url}" target="_blank" class="btn btn-sm btn-primary">⬇ Baixar</a>
+                            <button class="btn btn-sm btn-danger" onclick="excluirDoc(${doc.id}, '${escapeHtml(doc.nome_arquivo)}')">🗑 Excluir</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filtrarDocumentos() {
+            const termo = document.getElementById("searchInput").value.toLowerCase();
+            const filtrado = todosDocumentos.filter(d => 
+                d.nome_arquivo.toLowerCase().includes(termo) ||
+                d.usuario_nome.toLowerCase().includes(termo) ||
+                d.usuario_email.toLowerCase().includes(termo)
+            );
+            renderDocumentos(filtrado);
+        }
+
+        async function excluirDoc(id, nome) {
+            if (!confirm(`Tem certeza que deseja excluir:\n"${nome}"\n\nEsta ação não pode ser desfeita!`)) return;
+            
+            try {
+                const res = await fetch(`/admin/documentos/${id}`, {
+                    method: "DELETE",
+                    headers: { 
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    }
+                });
+                
+                if (res.ok) {
+                    carregarDocumentos();
+                } else {
+                    alert("Erro ao excluir o documento");
+                }
+            } catch (e) {
+                alert("Erro de conexão");
+            }
+        }
+
+        function escapeHtml(texto) {
+            const div = document.createElement('div');
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
+        document.getElementById("searchInput").addEventListener("input", filtrarDocumentos);
+        carregarDocumentos();
+    </script>
+</body>
+</html>
+ 

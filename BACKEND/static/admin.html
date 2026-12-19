@@ -11,6 +11,10 @@
         header { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; padding: 24px; border-radius: 12px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
         .voltar { color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px; }
         .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card-documentos { display: block; text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-documentos:hover, .card-documentos:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card-documentos h3 { color: #667eea; margin-bottom: 0.5rem; }
+        .card-documentos p { color: #666; font-size: 0.9rem; }
         .estatisticas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
         .card-mini { background: #f0f4ff; padding: 20px; border-radius: 8px; text-align: center; }
         .numero { font-size: 32px; font-weight: bold; color: #4f46e5; }
@@ -42,6 +46,11 @@
         <div class="estatisticas" id="estatisticas">
             <div class="carregando">Carregando...</div>
         </div>
+
+        <a class="card card-documentos" href="/admin-documentos.html">
+            <h3>📁 Gerenciar Documentos</h3>
+            <p>Ver todos, baixar e excluir arquivos do sistema</p>
+        </a>
 
         <!-- Lista de Usuários -->
         <div class="card">
