@@ -156,6 +156,24 @@
             margin-bottom: 0;
         }
 
+        .item-busca {
+            padding: 0.6rem;
+            border-radius: 6px;
+            margin-bottom: 0.4rem;
+            background: #f0f4ff;
+            transition: all 0.2s;
+        }
+
+        .item-busca:hover {
+            background: #e0e8ff;
+        }
+
+        .item-busca.selecionado {
+            background: #667eea;
+            color: white;
+            font-weight: 500;
+        }
+
         /* 📱 Ajustes para Celular */
         @media (max-width: 768px) {
             h1 {
@@ -664,14 +682,11 @@ let todosOsDocumentos = []; // ✅ Guarda todos para filtrar localmente
 
             mostrarDocumentos(filtrados);
             
-            // ✅ Se encontrar EXATAMENTE 1 documento, já seleciona automaticamente!
-            if (filtrados.length === 1) {
-                selectEl.selectedIndex = 1; // Seleciona o único encontrado
-                console.log(`✅ Encontrado e selecionado: ${filtrados[0].nome_arquivo || filtrados[0].titulo}`);
+            if (filtrados.length > 0) {
+                selectEl.value = String(filtrados[0].id);
+                console.log(`✅ Primeiro documento encontrado e selecionado: ${filtrados[0].nome_arquivo || filtrados[0].titulo}`);
             } else if (filtrados.length === 0) {
                 console.log("⚠️ Nenhum documento encontrado para:", busca);
-            } else {
-                console.log(`🔍 ${filtrados.length} encontrados — escolha um na lista`);
             }
         }
 
@@ -848,10 +863,12 @@ const campoBusca = document.getElementById("busca-documento");
 const resultadosDiv = document.getElementById("resultados-busca");
 const listaResultados = document.getElementById("lista-resultados-busca");
 let timerBusca;
+let sequenciaBusca = 0;
 
 if (campoBusca) {
     campoBusca.addEventListener("input", function() {
         clearTimeout(timerBusca);
+        const sequenciaAtual = ++sequenciaBusca;
         const termo = this.value.trim();
         
         if (termo.length < 2) {
@@ -859,22 +876,26 @@ if (campoBusca) {
             return;
         }
         
-        timerBusca = setTimeout(() => executarBusca(termo), 400);
+        resultadosDiv.style.display = "none";
+        timerBusca = setTimeout(() => executarBusca(termo, sequenciaAtual), 400);
     });
 }
 
-async function executarBusca(termo) {
+async function executarBusca(termo, sequencia) {
     try {
         const resposta = await fetchProtected(
             `${API_URL}/documentos/busca/texto?termo=${encodeURIComponent(termo)}`
         );
         if (!resposta) return;
+        if (sequencia !== sequenciaBusca) return;
         
         if (resposta.ok) {
             const dados = await resposta.json();
+            if (sequencia !== sequenciaBusca) return;
             exibirResultadosBusca(dados);
         }
     } catch (erro) {
+        if (sequencia !== sequenciaBusca) return;
         console.log("⚠️ Erro na busca:", erro);
     }
 }
@@ -887,30 +908,60 @@ function exibirResultadosBusca(dados) {
     }
     
     resultadosDiv.style.display = "block";
+    dados.resultados.forEach(adicionarResultadoAoSelect);
     listaResultados.innerHTML = `
         <p style="color:#666;font-size:13px;margin-bottom:12px;">
             ✅ ${dados.total_encontrados} documento(s) encontrado(s)
         </p>
         ${dados.resultados.map(res => `
-            <div style="padding:10px;margin-bottom:8px;background:#f8f9fa;border-radius:8px;border-left:3px solid #667eea;cursor:pointer;"
-                 onclick="selecionarDocumentoBusca(${res.id})">
-                <div style="font-weight:600;color:#333;">📄 ${res.nome_arquivo}</div>
-                <div style="font-size:13px;color:#555;margin-top:4px;">${res.trecho || "✓ Palavra encontrada no documento"}</div>
-                <div style="font-size:11px;color:#888;margin-top:4px;">${res.ocorrencias} ocorrência(s) — clique para conversar</div>
+            <div class="item-busca" data-id="${res.id}" onclick="selecionarDocumentoBusca(${res.id})"
+                 style="border-left:3px solid #667eea;cursor:pointer;">
+                <div style="font-weight:600;">📄 ${res.nome_arquivo}</div>
+                <div style="font-size:13px;margin-top:4px;">${res.trecho || "✓ Palavra encontrada no documento"}</div>
+                <div style="font-size:11px;margin-top:4px;">${res.ocorrencias} ocorrência(s) — clique para conversar</div>
             </div>
         `).join("")}
     `;
+    selecionarDocumentoBusca(dados.resultados[0].id, false);
 }
 
-function selecionarDocumentoBusca(docId) {
+function adicionarResultadoAoSelect(documento) {
+    const select = document.getElementById("doc-selecionado");
+    if (!select) return;
+
+    const id = String(documento.id);
+    const jaExiste = Array.from(select.options).some(opcao => opcao.value === id);
+    if (jaExiste) return;
+
+    const opcao = document.createElement("option");
+    opcao.value = id;
+    opcao.textContent = documento.nome_arquivo || `Documento #${id}`;
+    select.appendChild(opcao);
+}
+
+function selecionarDocumentoBusca(docId, focarPergunta = true) {
     const select = document.getElementById("doc-selecionado");
     const pergunta = document.getElementById("pergunta");
     if (select) {
-        select.value = docId;
-        window.scrollTo({ top: pergunta.offsetTop - 20, behavior: "smooth" });
-        pergunta.focus();
+        select.value = String(docId);
+        atualizarResultadoSelecionado(docId);
+        if (focarPergunta && pergunta) {
+            window.scrollTo({ top: pergunta.offsetTop - 20, behavior: "smooth" });
+            pergunta.focus();
+        }
     }
 }
+
+function atualizarResultadoSelecionado(docId) {
+    const idSelecionado = String(docId);
+    listaResultados.querySelectorAll(".item-busca").forEach(item => {
+        item.classList.toggle("selecionado", item.dataset.id === idSelecionado);
+    });
+}
+
+document.getElementById("doc-selecionado").addEventListener("change", function() {
+    atualizarResultadoSelecionado(this.value);
+});
        
 
     </script>
