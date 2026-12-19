@@ -4,9 +4,10 @@ from sqlalchemy import select, func
 from typing import List
 from datetime import datetime
 
-from ..database import get_db
-from ..models import Usuario, ResetSenha
-from .auth import get_current_usuario  # Reutiliza sua autenticação existente
+from database import get_db
+from models import Usuario, ResetSenha
+from routers.auth import get_current_usuario
+
 
 router = APIRouter(prefix="/admin", tags=["Administração"])
 
