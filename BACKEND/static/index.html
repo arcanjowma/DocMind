@@ -309,6 +309,9 @@
                 <button class="btn btn-acao" onclick="window.location.href='dashboard.html'">
                     📊 Painel de Controle
     </button>
+                <button id="btn-painel-admin" class="btn btn-acao oculto" onclick="window.location.href='/admin.html'">
+                    ⚙️ Painel de Administração
+                </button>
 </div>
 
             <button class="btn btn-sair" onclick="sair()">Sair da conta</button>
@@ -440,12 +443,37 @@ const API_URL = "https://docmind-m1o4.onrender.com";
         function mostrarTelaInicial() {
             document.getElementById("tela-login").classList.add("oculto");
             document.getElementById("tela-inicial").classList.remove("oculto");
+            verificarAcessoAdmin();
+        }
+
+        async function verificarAcessoAdmin() {
+            const botaoAdmin = document.getElementById("btn-painel-admin");
+            const tokenVerificado = token;
+            botaoAdmin.classList.add("oculto");
+            if (!tokenVerificado) return;
+
+            try {
+                const resposta = await fetch(`${API_URL}/admin/resumo`, {
+                    headers: { "Authorization": `Bearer ${tokenVerificado}` }
+                });
+                if (token !== tokenVerificado) return;
+                if (resposta.ok) {
+                    botaoAdmin.classList.remove("oculto");
+                } else if (resposta.status !== 403 && resposta.status !== 401) {
+                    console.error("Não foi possível verificar o acesso administrativo:", resposta.status);
+                }
+            } catch (erro) {
+                if (token === tokenVerificado) {
+                    console.error("Erro ao verificar o acesso administrativo:", erro);
+                }
+            }
         }
 
         // ✅ Sair da conta
         function sair() {
             localStorage.removeItem("docmind_token");
             token = null;
+            document.getElementById("btn-painel-admin").classList.add("oculto");
             document.getElementById("tela-inicial").classList.add("oculto");
             document.getElementById("tela-login").classList.remove("oculto");
             document.getElementById("email-login").value = "";
