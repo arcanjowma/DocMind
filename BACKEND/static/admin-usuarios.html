@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciar Usuários — DocMind</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .header h1 { color: white; font-size: 1.8rem; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
+        .btn-back:hover { background: rgba(255,255,255,0.3); }
+        
+        .card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th { background: #667eea; color: white; padding: 0.9rem; text-align: left; font-weight: 600; }
+        td { padding: 0.9rem; border-bottom: 1px solid #eee; color: #444; }
+        tr:hover { background: #f8f9ff; }
+        
+        .status-badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 20px; font-size: 0.85rem; font-weight: 500; }
+        .status-ativo { background: #d4edda; color: #155724; }
+        .status-inativo { background: #f8d7da; color: #721c24; }
+        .badge-admin { background: #fff3cd; color: #856404; margin-left: 0.5rem; }
+        
+        .btn { padding: 0.4rem 0.8rem; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; margin-right: 0.3rem; transition: 0.2s; }
+        .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.8rem; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; }
+        .btn-warning { background: #ffc107; color: #212529; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        
+        .loading { text-align: center; padding: 2rem; color: #666; }
+        .empty { text-align: center; padding: 2rem; color: #888; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👤 Gerenciar Usuários</h1>
+            <a href="/admin.html" class="btn-back">← Voltar ao Painel</a>
+        </div>
+        
+        <div class="card">
+            <div id="loading" class="loading">Carregando usuários...</div>
+            <div class="table-wrapper" id="tableContainer" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>E-mail</th>
+                            <th>Status</th>
+                            <th>Função</th>
+                            <th>Data de Cadastro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usuariosTable">
+                        <!-- preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("docmind_token");
+        
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+
+        async function carregarUsuarios() {
+            try {
+                const res = await fetch("/admin/usuarios/", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                
+                if (res.status === 403) {
+                    alert("Acesso negado — apenas administradores");
+                    window.location.href = "/";
+                    return;
+                }
+                
+                const usuarios = await res.json();
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("tableContainer").style.display = "block";
+                
+                const tbody = document.getElementById("usuariosTable");
+                tbody.innerHTML = "";
+                
+                if (usuarios.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="empty">Nenhum usuário cadastrado ainda.</td></tr>`;
+                    return;
+                }
+                
+                usuarios.forEach(u => {
+                    const data = new Date(u.data_criacao).toLocaleDateString('pt-BR');
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${escapeHtml(u.nome)}</strong></td>
+                            <td>${escapeHtml(u.email)}</td>
+                            <td>
+                                <span class="status-badge ${u.ativo ? 'status-ativo' : 'status-inativo'}">
+                                    ${u.ativo ? 'Ativo' : 'Inativo'}
+                                </span>
+                            </td>
+                            <td>
+                                Usuário
+                                ${u.is_admin ? '<span class="status-badge badge-admin">Admin</span>' : ''}
+                            </td>
+                            <td>${data}</td>
+                            <td>
+                                <button class="btn btn-sm ${u.ativo ? 'btn-danger' : 'btn-success'}" 
+                                    onclick="alternarStatus(${u.id}, ${u.ativo})">
+                                    ${u.ativo ? 'Inativar' : 'Ativar'}
+                                </button>
+                                ${!u.is_admin ? `
+                                    <button class="btn btn-sm btn-primary" onclick="tornarAdmin(${u.id})">
+                                        Tornar Admin
+                                    </button>
+                                ` : `
+                                    <button class="btn btn-sm btn-warning" onclick="removerAdmin(${u.id})">
+                                        Remover Admin
+                                    </button>
+                                `}
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loading").textContent = "Erro ao carregar usuários.";
+            }
+        }
+
+        async function alternarStatus(id, atual) {
+            if (!confirm(`Deseja ${atual ? 'inativar' : 'reativar'} este usuário?`)) return;
+            
+            await fetch(`/admin/usuarios/${id}/status`, {
+                method: "PATCH",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            carregarUsuarios();
+        }
+
+        async function tornarAdmin(id) {
+            if (!confirm("Tornar este usuário administrador?")) return;
+            
+            await fetch(`/admin/usuarios/${id}/admin`, {
+                method: "PATCH",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            carregarUsuarios();
+        }
+
+        async function removerAdmin(id) {
+            if (!confirm("Remover privilégio de administrador?")) return;
+            
+            await fetch(`/admin/usuarios/${id}/admin/remover`, {
+                method: "PATCH",
+                headers: { 
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            carregarUsuarios();
+        }
+
+        function escapeHtml(texto) {
+            const div = document.createElement('div');
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
+        carregarUsuarios();
+    </script>
+</body>
+</html>
+ 

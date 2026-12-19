@@ -10,6 +10,8 @@ from pathlib import Path
 from routers import conversas
 from routers import recuperar_senha
 from routers.admin import router as admin_router
+from routers import admin_usuarios
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -45,6 +47,9 @@ app.include_router(chat.router)
 app.include_router(conversas.router)
 app.include_router(recuperar_senha.router)
 app.include_router(admin_router)
+app.include_router(admin_usuarios.router)
+
+
 
 @app.get("/health")
 async def health_check():
