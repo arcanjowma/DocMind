@@ -6,7 +6,7 @@ from datetime import datetime
 
 from database import get_db
 from models import Usuario, ResetSenha
-from routers.usuarios import get_current_usuario
+from routers.usuarios import get_current_user
 
 
 
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/admin", tags=["Administração"])
 
 # Função auxiliar: verificar se é administrador
 async def verificar_admin(
-    usuario_atual: Usuario = Depends(get_current_usuario)
+    usuario_atual: Usuario = Depends(get_current_user)
 ) -> Usuario:
     if not usuario_atual.is_admin:
         raise HTTPException(status_code=403, detail="Acesso negado: necessário privilégio de administrador")
