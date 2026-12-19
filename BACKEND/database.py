@@ -1,4 +1,5 @@
 from sqlalchemy import inspect, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncSession,
@@ -17,24 +18,29 @@ load_dotenv()
 # ✅ Se a variável não existir ou estiver vazia → usa SQLite automaticamente
 DATABASE_URL = os.getenv("DATABASE_URL") or "sqlite+aiosqlite:///./docmind.db"
 
-if DATABASE_URL.startswith("postgresql+asyncpg://"):
-    engine = create_async_engine(
-        DATABASE_URL,
-        echo=False,
-        connect_args={
-            "ssl": "require",
-            "server_settings": {"jit": "off"},
-        },
-        pool_pre_ping=True,
-        pool_recycle=300,
+database_url = make_url(DATABASE_URL)
+connect_args = {}
+if database_url.drivername.startswith("postgres"):
+    query = dict(database_url.query)
+    sslmode = query.pop("sslmode", None)
+    query.pop("channel_binding", None)
+    if sslmode is not None:
+        query.setdefault("ssl", sslmode)
+    database_url = database_url.set(
+        drivername="postgresql+asyncpg",
+        query=query,
     )
-else:
-    engine = create_async_engine(
-        DATABASE_URL,
-        echo=False,
-        pool_pre_ping=True,
-        pool_recycle=300,
-    )
+    connect_args = {"server_settings": {"jit": "off"}}
+    if "ssl" not in query:
+        connect_args["ssl"] = "require"
+
+engine = create_async_engine(
+    database_url,
+    echo=False,
+    connect_args=connect_args,
+    pool_pre_ping=True,
+    pool_recycle=300,
+)
 AsyncSessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
