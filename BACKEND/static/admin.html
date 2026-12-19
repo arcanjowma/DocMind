@@ -28,6 +28,21 @@
         .btn { padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; margin-right: 4px; }
         .btn-primary { background: #4f46e5; color: white; }
         .btn-danger { background: #ef4444; color: white; }
+        .btn-ativar {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-right: 0.5rem;
+        }
+        .btn-ativar:hover { background: #218838; }
+        .btn-desativar { background: #ef4444; color: white; }
+        .btn-remover-admin { background: #d97706; color: white; }
+        .btn-tornar-admin { background: #4f46e5; color: white; }
         .btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .carregando { text-align: center; padding: 40px; color: #6b7280; }
         .erro { background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; display: none; }
@@ -135,8 +150,7 @@
                         <td>${u.is_admin ? '<span class="badge badge-admin">Admin</span>' : 'Usuário'}</td>
                         <td style="font-size:13px; color:#6b7280">${u.data_criacao || '-'}</td>
                         <td>
-                            ${!u.is_admin ? `<button class="btn btn-primary" onclick="tornarAdmin(${u.id})">Tornar Admin</button>` : ''}
-                            ${u.ativo ? `<button class="btn btn-danger" onclick="desativarUsuario(${u.id})">Desativar</button>` : ''}
+                            ${gerarBotoesAcao(u)}
                         </td>
                     </tr>
                 `).join('');
@@ -145,28 +159,57 @@
             }
         }
 
-        async function tornarAdmin(id) {
-            if (!confirm("Tem certeza? Este usuário terá acesso total ao painel administrativo.")) return;
-            await fetch(`${API_URL}/admin/usuarios/${id}/tornar-admin`, {
-                method: "PATCH",
-                headers: { 
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                }
-            });
-            carregarUsuarios();
+        function gerarBotoesAcao(usuario) {
+            let botoes = '';
+
+            if (usuario.ativo) {
+                botoes += `<button class="btn btn-desativar" onclick="alternarStatus(${usuario.id})">Desativar</button>`;
+            } else {
+                botoes += `<button class="btn btn-ativar" onclick="alternarStatus(${usuario.id})">Ativar</button>`;
+            }
+
+            if (usuario.is_admin) {
+                botoes += `<button class="btn btn-remover-admin" onclick="definirAdmin(${usuario.id}, false)">Remover Admin</button>`;
+            } else {
+                botoes += `<button class="btn btn-tornar-admin" onclick="definirAdmin(${usuario.id}, true)">Tornar Admin</button>`;
+            }
+
+            return botoes;
         }
 
-        async function desativarUsuario(id) {
-            if (!confirm("Tem certeza? O usuário não conseguirá mais fazer login.")) return;
-            await fetch(`${API_URL}/admin/usuarios/${id}/desativar`, {
-                method: "PATCH",
-                headers: { 
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                }
-            });
-            carregarUsuarios();
+        async function alternarStatus(id) {
+            if (!confirm("Deseja alterar o status deste usuário?")) return;
+
+            try {
+                const res = await fetch(`${API_URL}/admin/usuarios/${id}/status`, {
+                    method: "PATCH",
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error("Não foi possível alterar o status do usuário.");
+                await carregarUsuarios();
+            } catch (erro) {
+                mostrarErro(erro.message || "Não foi possível alterar o status do usuário.");
+            }
+        }
+
+        async function definirAdmin(id, tornarAdmin) {
+            const acao = tornarAdmin ? "conceder" : "remover";
+            if (!confirm(`Deseja ${acao} o privilégio de administrador deste usuário?`)) return;
+
+            const endpoint = tornarAdmin
+                ? `${API_URL}/admin/usuarios/${id}/admin`
+                : `${API_URL}/admin/usuarios/${id}/admin/remover`;
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: "PATCH",
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (!res.ok) throw new Error("Não foi possível atualizar o privilégio de administrador.");
+                await carregarUsuarios();
+            } catch (erro) {
+                mostrarErro(erro.message || "Não foi possível atualizar o privilégio de administrador.");
+            }
         }
 
         function mostrarErro(mensagem) {
