@@ -216,6 +216,11 @@
                 </div>
 
                 <div class="seletor-arquivo">
+                    <label for="busca-documento">🔍 Buscar documento:</label>
+                    <input type="text" id="busca-documento" placeholder="Digite para buscar...">
+                </div>
+
+                <div class="seletor-arquivo">
                     <label for="doc-selecionado">📄 Sobre qual documento você quer perguntar?</label>
                     <select id="doc-selecionado">
                         <option value="">Selecione um documento</option>
@@ -240,6 +245,7 @@
     <script src="js/auth.js"></script>
     <script>
         const API_URL = "https://docmind-m1o4.onrender.com";
+        window.listaDocumentos = [];
         let historico = [];
         let conversaAtualId = null;
         const barraLateralChat = document.getElementById("barra-lateral-chat");
@@ -595,6 +601,7 @@
         if (resposta.ok) {
             const dados = await resposta.json();
             const documentos = dados.documentos || dados;
+            window.listaDocumentos = documentos;
             
             mostrarDocumentos(documentos);
 
@@ -608,6 +615,26 @@
         console.log("⚠️ Não foi possível carregar documentos:", erro);
     }
 }
+
+
+        function buscarDocumento() {
+            const campoBusca = document.getElementById("busca-documento");
+            const selectDoc = document.getElementById("doc-selecionado");
+            if (!campoBusca || !selectDoc) return;
+
+            const termo = campoBusca.value.trim().toLowerCase();
+            const todosDocs = window.listaDocumentos || [];
+            if (!termo) return;
+
+            const resultados = todosDocs.filter(doc =>
+                (doc.nome_arquivo || doc.titulo || "").toLowerCase().includes(termo)
+            );
+
+            if (resultados.length > 0) {
+                selectDoc.value = String(resultados[0].id);
+                console.log(`✅ Selecionado: ${resultados[0].nome_arquivo || resultados[0].titulo}`);
+            }
+        }
 
 
 
@@ -783,6 +810,11 @@
             await carregarCategorias();
             await carregarDocumentos();
             await carregarConversas();
+
+            const campoBusca = document.getElementById("busca-documento");
+            if (campoBusca) {
+                campoBusca.addEventListener("input", buscarDocumento);
+            }
 
             const selectCategoria = document.getElementById("categoria-filtro");
 if (selectCategoria) {
