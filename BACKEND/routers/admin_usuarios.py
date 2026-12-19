@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from typing import List
@@ -6,6 +6,7 @@ from typing import List
 from database import get_db
 from models import Usuario
 from auth import get_current_user  # seu sistema de auth existente
+from routers.admin_auditoria import registrar_log
 
 router = APIRouter(prefix="/admin/usuarios", tags=["Admin - Usuários"])
 
@@ -46,6 +47,7 @@ async def listar_usuarios(
 @router.patch("/{usuario_id}/status")
 async def alternar_status(
     usuario_id: int,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     admin: Usuario = Depends(get_current_admin)
 ):
@@ -59,6 +61,14 @@ async def alternar_status(
     
     usuario.ativo = not usuario.ativo
     await db.commit()
+    await registrar_log(
+        db=db,
+        usuario=admin,
+        acao=f"{'Ativou' if usuario.ativo else 'Inativou'} o usuário: {usuario.nome}",
+        modulo="usuarios",
+        detalhes={"usuario_id": usuario.id, "novo_status": usuario.ativo},
+        request=request,
+    )
     return {"sucesso": True, "ativo": usuario.ativo}
 
 
@@ -66,6 +76,7 @@ async def alternar_status(
 @router.patch("/{usuario_id}/admin")
 async def tornar_admin(
     usuario_id: int,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     admin: Usuario = Depends(get_current_admin)
 ):
@@ -75,6 +86,14 @@ async def tornar_admin(
     
     usuario.is_admin = True
     await db.commit()
+    await registrar_log(
+        db=db,
+        usuario=admin,
+        acao=f"Concedeu privilégio de admin para: {usuario.nome}",
+        modulo="usuarios",
+        detalhes={"usuario_id": usuario.id},
+        request=request,
+    )
     return {"sucesso": True, "is_admin": True}
 
 
@@ -82,6 +101,7 @@ async def tornar_admin(
 @router.patch("/{usuario_id}/admin/remover")
 async def remover_admin(
     usuario_id: int,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     admin: Usuario = Depends(get_current_admin)
 ):
@@ -95,5 +115,13 @@ async def remover_admin(
     
     usuario.is_admin = False
     await db.commit()
+    await registrar_log(
+        db=db,
+        usuario=admin,
+        acao=f"Removeu privilégio de admin de: {usuario.nome}",
+        modulo="usuarios",
+        detalhes={"usuario_id": usuario.id},
+        request=request,
+    )
     return {"sucesso": True, "is_admin": False}
 

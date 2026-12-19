@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from pydantic import BaseModel
@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from database import get_db
 from models import Documento, Usuario
 from auth import get_current_user
+from routers.admin_auditoria import registrar_log
 
 router = APIRouter(prefix="/admin/config", tags=["Admin - Configurações"])
 
@@ -41,10 +42,20 @@ async def obter_config(admin: Usuario = Depends(get_current_admin)):
 @router.put("/")
 async def atualizar_config(
     novas_config: SistemaConfig,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
     admin: Usuario = Depends(get_current_admin)
 ):
     global configuracao
     configuracao = novas_config
+    await registrar_log(
+        db=db,
+        usuario=admin,
+        acao="Atualizou as configurações do sistema",
+        modulo="configuracoes",
+        detalhes=novas_config.model_dump(),
+        request=request,
+    )
     return {"sucesso": True, "config": configuracao.model_dump()}
 
 

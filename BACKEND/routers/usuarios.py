@@ -1,5 +1,5 @@
  
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 from datetime import timedelta
@@ -11,6 +11,7 @@ from models import Usuario
 from schemas import UsuarioCreate, UsuarioResponse, Token
 from auth import ALGORITHM, SECRET_KEY, criar_token_acesso
 from utils import hash_senha, verificar_senha
+from routers.admin_auditoria import registrar_log
 
 
 # ✅ Modelo de dados para login em JSON
@@ -70,7 +71,11 @@ async def registro(usuario: UsuarioCreate, db: AsyncSession = Depends(get_db)):
 
 # ✅ Login que aceita JSON
 @router.post("/login")
-async def login(dados: LoginEntrada, db: AsyncSession = Depends(get_db)):
+async def login(
+    dados: LoginEntrada,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
     resultado = await db.execute(select(Usuario).where(Usuario.email == dados.username))
     usuario = resultado.scalar_one_or_none()
     
@@ -80,6 +85,14 @@ async def login(dados: LoginEntrada, db: AsyncSession = Depends(get_db)):
             detail="E-mail ou senha incorretos"
         )
     
+    await registrar_log(
+        db=db,
+        usuario=usuario,
+        acao="Fez login no sistema",
+        modulo="autenticacao",
+        request=request,
+    )
+
     token = criar_token_acesso(
         data={"sub": usuario.email},
         expires_delta=timedelta(minutes=60*24*7)

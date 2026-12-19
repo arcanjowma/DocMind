@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func
 from typing import List
@@ -8,6 +8,7 @@ from starlette.concurrency import run_in_threadpool
 from database import get_db
 from models import Documento, Usuario
 from auth import get_current_user
+from routers.admin_auditoria import registrar_log
 from services.cloudinary_service import excluir_do_cloudinary
 
 router = APIRouter(prefix="/admin/documentos", tags=["Admin - Documentos"])
@@ -85,12 +86,19 @@ async def estatisticas_documentos(
 @router.delete("/{doc_id}")
 async def excluir_documento_admin(
     doc_id: int,
+    request: Request,
     db: AsyncSession = Depends(get_db),
     admin: Usuario = Depends(get_current_admin)
 ):
     doc = await db.get(Documento, doc_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Documento não encontrado")
+
+    documento_id = doc.id
+    nome_arquivo = doc.nome_arquivo
+    usuario_dono = await db.scalar(
+        select(Usuario.email).where(Usuario.id == doc.usuario_id)
+    )
     
     avisos = []
     if doc.cloudinary_public_id:
@@ -107,6 +115,18 @@ async def excluir_documento_admin(
             avisos.append("O arquivo local não pôde ser removido.")
 
     await db.delete(doc)
+    await registrar_log(
+        db=db,
+        usuario=admin,
+        acao=f"Excluiu o documento: {nome_arquivo}",
+        modulo="documentos",
+        detalhes={
+            "documento_id": documento_id,
+            "nome_arquivo": nome_arquivo,
+            "usuario_dono": usuario_dono,
+        },
+        request=request,
+    )
     await db.commit()
     return {
         "sucesso": True,
