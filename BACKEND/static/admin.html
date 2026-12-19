@@ -15,6 +15,10 @@
         .card-documentos:hover, .card-documentos:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
         .card-documentos h3 { color: #667eea; margin-bottom: 0.5rem; }
         .card-documentos p { color: #666; font-size: 0.9rem; }
+        .card-config { display: block; text-decoration: none; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card-config:hover, .card-config:focus-visible { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .card-config h3 { color: #667eea; margin-bottom: 0.5rem; }
+        .card-config p { color: #666; font-size: 0.9rem; }
         .estatisticas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
         .card-mini { background: #f0f4ff; padding: 20px; border-radius: 8px; text-align: center; }
         .numero { font-size: 32px; font-weight: bold; color: #4f46e5; }
@@ -50,6 +54,11 @@
         <a class="card card-documentos" href="/admin-documentos.html">
             <h3>📁 Gerenciar Documentos</h3>
             <p>Ver todos, baixar e excluir arquivos do sistema</p>
+        </a>
+
+        <a class="card card-config" href="/admin-config.html">
+            <h3>⚙️ Configurações do Sistema</h3>
+            <p>Nome, limites, cadastro público, modo manutenção</p>
         </a>
 
         <!-- Lista de Usuários -->

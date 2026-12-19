@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurações — DocMind Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .header h1 { color: white; font-size: 1.8rem; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
+        .btn-back:hover { background: rgba(255,255,255,0.3); }
+        
+        .card { background: white; border-radius: 12px; padding: 2rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 1.5rem; }
+        .card h2 { color: #667eea; font-size: 1.2rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 2px solid #eee; }
+        
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; font-weight: 500; color: #444; margin-bottom: 0.5rem; font-size: 0.95rem; }
+        input[type="text"], input[type="number"], textarea {
+            width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 8px;
+            font-size: 0.95rem; transition: 0.2s;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.15); }
+        
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid #f0f0f0; }
+        .toggle-label { font-weight: 500; color: #444; }
+        .toggle-desc { font-size: 0.8rem; color: #888; margin-top: 0.2rem; }
+        
+        /* Switch estilo */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; border-radius: 30px; transition: 0.3s; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: white; border-radius: 50%; transition: 0.3s; }
+        input:checked + .slider { background-color: #667eea; }
+        input:checked + .slider:before { transform: translateX(24px); }
+        
+        .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; cursor: pointer; font-size: 0.95rem; font-weight: 500; transition: 0.2s; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-primary:hover { background: #5568d3; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        
+        .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+        .info-item { padding: 0.8rem; background: #f8f9ff; border-radius: 8px; }
+        .info-label { font-size: 0.8rem; color: #888; }
+        .info-value { font-size: 1rem; font-weight: 600; color: #444; margin-top: 0.2rem; }
+        
+        .salvo-msg { display: none; color: #28a745; margin-left: 1rem; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚙️ Configurações do Sistema</h1>
+            <a href="/admin.html" class="btn-back">← Voltar ao Painel</a>
+        </div>
+
+        <!-- 📊 Informações do Sistema -->
+        <div class="card">
+            <h2>📊 Informações do Sistema</h2>
+            <div class="info-grid" id="infoSistema">
+                <div class="info-item">
+                    <div class="info-label">Versão</div>
+                    <div class="info-value" id="infoVersao">—</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Banco de Dados</div>
+                    <div class="info-value" id="infoBanco">—</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Total de Usuários</div>
+                    <div class="info-value" id="infoUsuarios">—</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Total de Documentos</div>
+                    <div class="info-value" id="infoDocs">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 🔧 Configurações Gerais -->
+        <div class="card">
+            <h2>🔧 Configurações Gerais</h2>
+            
+            <div class="form-group">
+                <label for="nomeSistema">Nome do Sistema</label>
+                <input type="text" id="nomeSistema" placeholder="DocMind">
+            </div>
+            
+            <div class="form-group">
+                <label for="descricao">Descrição / Slogan</label>
+                <input type="text" id="descricao" placeholder="Sistema de Gerenciamento de Documentos">
+            </div>
+            
+            <div class="form-group">
+                <label for="maxArquivos">Máximo de Arquivos por Usuário</label>
+                <input type="number" id="maxArquivos" min="1" max="999">
+            </div>
+            
+            <div class="form-group">
+                <label for="tamanhoMax">Tamanho Máximo por Arquivo (MB)</label>
+                <input type="number" id="tamanhoMax" min="1" max="500">
+            </div>
+            
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Permitir Cadastro Público</div>
+                    <div class="toggle-desc">Qualquer pessoa pode criar uma conta nova</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="cadastroPublico">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div class="toggle-row">
+                <div>
+                    <div class="toggle-label">Modo Manutenção</div>
+                    <div class="toggle-desc">Acesso restrito apenas a administradores</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="modoManutencao">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div style="margin-top: 1.5rem; display: flex; align-items: center;">
+                <button class="btn btn-success" onclick="salvarConfiguracoes()">💾 Salvar Alterações</button>
+                <span id="salvoMensagem" class="salvo-msg">✅ Salvo com sucesso!</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("docmind_token");
+        let configAtual = {};
+        
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+
+        async function carregarInfoSistema() {
+            try {
+                const res = await fetch("/admin/config/sistema-info", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const info = await res.json();
+                    document.getElementById("infoVersao").textContent = info.versao;
+                    document.getElementById("infoBanco").textContent = info.banco_dados;
+                    document.getElementById("infoUsuarios").textContent = info.total_usuarios;
+                    document.getElementById("infoDocs").textContent = info.total_documentos;
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function carregarConfiguracoes() {
+            try {
+                await carregarInfoSistema();
+                
+                const res = await fetch("/admin/config/", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                
+                if (res.status === 403) {
+                    alert("Acesso negado — apenas administradores");
+                    window.location.href = "/";
+                    return;
+                }
+                
+                configAtual = await res.json();
+                
+                document.getElementById("nomeSistema").value = configAtual.nome_sistema || "";
+                document.getElementById("descricao").value = configAtual.descricao || "";
+                document.getElementById("maxArquivos").value = configAtual.max_arquivos_usuario || 50;
+                document.getElementById("tamanhoMax").value = configAtual.tamanho_max_mb || 20;
+                document.getElementById("cadastroPublico").checked = configAtual.permitir_cadastro_publico !== false;
+                document.getElementById("modoManutencao").checked = configAtual.modo_manutencao === true;
+                
+            } catch (err) {
+                console.error(err);
+                alert("Erro ao carregar configurações");
+            }
+        }
+
+        async function salvarConfiguracoes() {
+            try {
+                const novasConfig = {
+                    nome_sistema: document.getElementById("nomeSistema").value,
+                    descricao: document.getElementById("descricao").value,
+                    max_arquivos_usuario: parseInt(document.getElementById("maxArquivos").value),
+                    tamanho_max_mb: parseInt(document.getElementById("tamanhoMax").value),
+                    permitir_cadastro_publico: document.getElementById("cadastroPublico").checked,
+                    modo_manutencao: document.getElementById("modoManutencao").checked
+                };
+                
+                const res = await fetch("/admin/config/", {
+                    method: "PUT",
+                    headers: {
+                        "Authorization": `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(novasConfig)
+                });
+                
+                if (res.ok) {
+                    configAtual = novasConfig;
+                    const msg = document.getElementById("salvoMensagem");
+                    msg.style.display = "inline";
+                    setTimeout(() => { msg.style.display = "none"; }, 3000);
+                } else {
+                    alert("Erro ao salvar as configurações");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Erro de conexão ao salvar");
+            }
+        }
+
+        carregarConfiguracoes();
+    </script>
+</body>
+</html>
+ 

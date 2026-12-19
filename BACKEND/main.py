@@ -12,6 +12,7 @@ from routers import recuperar_senha
 from routers.admin import router as admin_router
 from routers import admin_usuarios
 from routers import admin_documentos
+from routers import admin_config
 
 
 @asynccontextmanager
@@ -40,7 +41,7 @@ app.add_middleware(
 )
 
 
-# ✅ Registra todas as rotas
+# ✅ Registra todas as rotas 
 app.include_router(usuarios.router)
 app.include_router(documentos.router)
 app.include_router(categorias.router)
@@ -50,7 +51,7 @@ app.include_router(recuperar_senha.router)
 app.include_router(admin_router)
 app.include_router(admin_usuarios.router)
 app.include_router(admin_documentos.router)
-
+app.include_router(admin_config.router)
 
 @app.get("/health")
 async def health_check():
