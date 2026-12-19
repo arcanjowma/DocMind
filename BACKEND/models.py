@@ -33,6 +33,7 @@ class Usuario(Base):
     ativo = Column(Boolean, default=True)
     data_criacao = Column(DateTime, default=datetime.utcnow)
 
+    is_admin = Column(Boolean, default=False)
     
     documentos = relationship("Documento", back_populates="usuario", cascade="all, delete-orphan")
     conversas = relationship("Conversa", back_populates="usuario", cascade="all, delete-orphan")
