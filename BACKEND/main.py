@@ -13,6 +13,7 @@ from routers.admin import router as admin_router
 from routers import admin_usuarios
 from routers import admin_documentos
 from routers import admin_config
+from routers import admin_auditoria
 
 
 @asynccontextmanager
@@ -52,6 +53,8 @@ app.include_router(admin_router)
 app.include_router(admin_usuarios.router)
 app.include_router(admin_documentos.router)
 app.include_router(admin_config.router)
+app.include_router(admin_auditoria.router)
+
 
 @app.get("/health")
 async def health_check():

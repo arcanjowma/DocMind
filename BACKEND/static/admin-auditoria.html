@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs de Auditoria — DocMind Admin</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+        .header h1 { color: white; font-size: 1.8rem; }
+        .btn-back { background: rgba(255,255,255,0.2); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; text-decoration: none; }
+        .btn-back:hover { background: rgba(255,255,255,0.3); }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: white; border-radius: 10px; padding: 1.2rem; text-align: center; }
+        .stat-value { font-size: 2rem; font-weight: 700; color: #667eea; }
+        .stat-label { color: #666; font-size: 0.9rem; margin-top: 0.3rem; }
+        
+        .card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        
+        .filters { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1.2rem; }
+        .filters input, .filters select { padding: 0.6rem; border: 1px solid #ddd; border-radius: 6px; font-size: 0.9rem; }
+        .filters button { padding: 0.6rem 1rem; border: none; border-radius: 6px; background: #667eea; color: white; cursor: pointer; }
+        
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.88rem; }
+        th { background: #667eea; color: white; padding: 0.8rem; text-align: left; font-weight: 600; }
+        td { padding: 0.8rem; border-bottom: 1px solid #eee; color: #444; }
+        tr:hover { background: #f8f9ff; }
+        
+        .acao-badge { padding: 0.2rem 0.5rem; border-radius: 12px; font-size: 0.75rem; font-weight: 500; }
+        .acao-criar { background: #d4edda; color: #155724; }
+        .acao-editar { background: #fff3cd; color: #856404; }
+        .acao-excluir { background: #f8d7da; color: #721c24; }
+        .acao-login { background: #cce5ff; color: #004085; }
+        .acao-outro { background: #e9ecef; color: #495057; }
+        
+        .loading { text-align: center; padding: 2rem; color: #666; }
+        .empty { text-align: center; padding: 2rem; color: #888; }
+        .detalhes-btn { background: none; border: none; color: #667eea; cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 1.5rem; border-radius: 10px; max-width: 500px; max-height: 80vh; overflow: auto; }
+        .modal-content h3 { margin-bottom: 1rem; color: #667eea; }
+        .modal-content pre { background: #f8f9fa; padding: 1rem; border-radius: 6px; font-size: 0.85rem; overflow-x: auto; }
+        .close-btn { margin-top: 1rem; padding: 0.5rem 1rem; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 Logs de Auditoria</h1>
+            <a href="/admin.html" class="btn-back">← Voltar ao Painel</a>
+        </div>
+
+        <!-- Estatísticas -->
+        <div class="stats-row" id="statsRow" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-value" id="totalLogs">0</div>
+                <div class="stat-label">Total de Registros</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="ultimas24h">0</div>
+                <div class="stat-label">Últimas 24h</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <!-- Filtros -->
+            <div class="filters">
+                <input type="text" id="filtroAcao" placeholder="🔍 Buscar ação...">
+                <select id="filtroModulo">
+                    <option value="">Todos os Módulos</option>
+                    <option value="usuarios">Usuários</option>
+                    <option value="documentos">Documentos</option>
+                    <option value="configuracoes">Configurações</option>
+                    <option value="autenticacao">Login/Acesso</option>
+                </select>
+                <select id="filtroDias">
+                    <option value="">Selecione</option>
+                    <option value="1">Últimas 24h</option>
+                    <option value="7" selected>Últimos 7 dias</option>
+                    <option value="30">Últimos 30 dias</option>
+                    <option value="9999">Todos</option>
+                </select>
+                <button onclick="carregarLogs()">🔄 Atualizar</button>
+            </div>
+
+            <div id="loading" class="loading">Carregando registros...</div>
+            <div class="table-wrapper" id="tableContainer" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data/Hora</th>
+                            <th>Usuário</th>
+                            <th>Módulo</th>
+                            <th>Ação</th>
+                            <th>IP</th>
+                            <th>Detalhes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsTable">
+                        <!-- preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes -->
+    <div id="detalhesModal" class="modal">
+        <div class="modal-content">
+            <h3>📋 Detalhes da Ação</h3>
+            <pre id="modalBody"></pre>
+            <button class="close-btn" onclick="fecharModal()">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem("docmind_token");
+        let todosLogs = [];
+        
+        if (!token) {
+            window.location.href = "/login.html";
+        }
+
+        async function carregarResumo() {
+            try {
+                const res = await fetch("/admin/auditoria/resumo", {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const resumo = await res.json();
+                    document.getElementById("totalLogs").textContent = resumo.total_registros;
+                    document.getElementById("ultimas24h").textContent = resumo.ultimas_24h;
+                    document.getElementById("statsRow").style.display = "grid";
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function carregarLogs() {
+            try {
+                document.getElementById("loading").style.display = "block";
+                document.getElementById("tableContainer").style.display = "none";
+                
+                await carregarResumo();
+                
+                const modulo = document.getElementById("filtroModulo").value;
+                const dias = document.getElementById("filtroDias").value;
+                const acao = document.getElementById("filtroAcao").value;
+                
+                let url = `/admin/auditoria/?limite=100`;
+                if (modulo) url += `&modulo=${encodeURIComponent(modulo)}`;
+                if (dias) url += `&dias=${dias}`;
+                if (acao) url += `&acao=${encodeURIComponent(acao)}`;
+                
+                const res = await fetch(url, {
+                    headers: { "Authorization": `Bearer ${token}` }
+                });
+                
+                if (res.status === 403) {
+                    alert("Acesso negado — apenas administradores");
+                    window.location.href = "/";
+                    return;
+                }
+                
+                todosLogs = await res.json();
+                document.getElementById("loading").style.display = "none";
+                document.getElementById("tableContainer").style.display = "block";
+                renderLogs(todosLogs);
+                
+            } catch (err) {
+                console.error(err);
+                document.getElementById("loading").textContent = "Erro ao carregar logs.";
+            }
+        }
+
+        function renderLogs(lista) {
+            const tbody = document.getElementById("logsTable");
+            tbody.innerHTML = "";
+            
+            if (lista.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="empty">Nenhum registro encontrado.</td></tr>`;
+                return;
+            }
+            
+            lista.forEach(log => {
+                const data = log.data_acao ? new Date(log.data_acao).toLocaleString('pt-BR') : '--';
+                
+                let classeAcao = 'acao-outro';
+                if (log.acao.includes('Criou') || log.acao.includes('Cadastrou')) classeAcao = 'acao-criar';
+                else if (log.acao.includes('Editou') || log.acao.includes('Atualizou')) classeAcao = 'acao-editar';
+                else if (log.acao.includes('Excluiu')) classeAcao = 'acao-excluir';
+                else if (log.acao.includes('Login') || log.acao.includes('Entrou')) classeAcao = 'acao-login';
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="white-space: nowrap; font-size: 0.85rem;">${data}</td>
+                        <td>
+                            <strong>${escapeHtml(log.usuario_nome)}</strong><br>
+                            <span style="font-size:0.8rem; color:#888;">${escapeHtml(log.usuario_email)}</span>
+                        </td>
+                        <td style="text-transform: capitalize;">${escapeHtml(log.modulo)}</td>
+                        <td><span class="acao-badge ${classeAcao}">${escapeHtml(log.acao)}</span></td>
+                        <td style="font-size:0.8rem; color:#666;">${log.ip || '—'}</td>
+                        <td>
+                            ${log.detalhes 
+                                ? `<button class="detalhes-btn" onclick="verDetalhes('${encodeURIComponent(JSON.stringify(log.detalhes))}')">Ver</button>`
+                                : '—'}
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function verDetalhes(dados) {
+            const decodificado = JSON.parse(decodeURIComponent(dados));
+            document.getElementById("modalBody").textContent = JSON.stringify(decodificado, null, 2);
+            document.getElementById("detalhesModal").style.display = "flex";
+        }
+
+        function fecharModal() {
+            document.getElementById("detalhesModal").style.display = "none";
+        }
+
+        function escapeHtml(texto) {
+            if (!texto) return '';
+            const div = document.createElement('div');
+            div.textContent = texto;
+            return div.innerHTML;
+        }
+
+        // Carregar ao iniciar
+        carregarLogs();
+        
+        // Filtrar ao digitar
+        document.getElementById("filtroAcao").addEventListener("input", carregarLogs);
+        document.getElementById("filtroModulo").addEventListener("change", carregarLogs);
+        document.getElementById("filtroDias").addEventListener("change", carregarLogs);
+    </script>
+</body>
+</html>

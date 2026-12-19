@@ -1,14 +1,18 @@
  
-# models.py
-from datetime import datetime  
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean
+from datetime import datetime
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    Text,
+)
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from base import Base
-from datetime import datetime, timedelta
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
-from sqlalchemy.orm import relationship
-from database import Base
 
 class ResetSenha(Base):
     __tablename__ = "reset_senha"
@@ -38,6 +42,24 @@ class Usuario(Base):
     documentos = relationship("Documento", back_populates="usuario", cascade="all, delete-orphan")
     conversas = relationship("Conversa", back_populates="usuario", cascade="all, delete-orphan")
     categorias = relationship("Categoria", back_populates="usuario", cascade="all, delete-orphan")  # ✅ Adicione AQUI dentro da classe
+
+
+class LogAuditoria(Base):
+    __tablename__ = "logs_auditoria"
+
+    id = Column(Integer, primary_key=True, index=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    usuario_nome = Column(String, nullable=False)
+    usuario_email = Column(String, nullable=False)
+    acao = Column(String(100), nullable=False)
+    modulo = Column(String(50), nullable=False)
+    detalhes = Column(JSON, nullable=True)
+    ip = Column(String(50), nullable=True)
+    user_agent = Column(Text, nullable=True)
+    data_acao = Column(DateTime, default=datetime.utcnow)
+
+    usuario = relationship("Usuario")
+
 
 class Documento(Base):
     __tablename__ = "documentos"
